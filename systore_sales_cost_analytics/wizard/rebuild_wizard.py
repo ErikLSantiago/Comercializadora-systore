@@ -15,6 +15,8 @@ class SystoreSalesCostRebuildWizard(models.TransientModel):
         self.ensure_one()
         if self.date_from > self.date_to:
             raise UserError(_('La fecha Desde no puede ser posterior a Hasta.'))
+        if self.company_id not in self.env.companies:
+            raise UserError(_('Selecciona una de las compañías activas para actualizar el reporte.'))
         self.env['systore.sales.cost.line'].sudo().rebuild_range(self.date_from, self.date_to, self.company_id)
         action = self.env.ref('systore_sales_cost_analytics.action_systore_sales_cost_line').read()[0]
         action['domain'] = [

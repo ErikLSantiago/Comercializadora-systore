@@ -18,7 +18,7 @@ export class SystoreSalesCostDashboard extends Component {
             data: {
                 currency: "MXN",
                 filters: {sales_channels: [], accounts: [], partners: [], products: [], vendors: [], salespersons: []},
-                kpis: {}, trend: [], channels: [], products: [], vendors: [], return_channels: [], reconciliation: [],
+                kpis: {}, collection: {}, trend: [], channels: [], products: [], vendors: [], return_channels: [], reconciliation: [],
             },
             filters: {
                 month: "",

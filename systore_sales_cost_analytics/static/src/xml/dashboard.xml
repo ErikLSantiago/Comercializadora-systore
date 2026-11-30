@@ -110,7 +110,7 @@
                         <span>Venta bruta</span><strong t-esc="money(state.data.kpis.gross_sales)"/><small>Antes de devoluciones</small>
                     </div>
                     <div class="o_systore_kpi">
-                        <span>Costo bruto</span><strong t-esc="money(state.data.kpis.sale_cost)"/><small t-esc="'Comisiones: ' + money(state.data.kpis.commission_total)"/>
+                        <span>Costo bruto</span><strong t-esc="money(state.data.kpis.sale_cost)"/><small>Mercancía + gastos de cobranza</small>
                     </div>
                     <div class="o_systore_kpi">
                         <span>Utilidad bruta</span><strong t-esc="money(state.data.kpis.gross_profit)"/><small>Venta bruta − costo bruto</small>
@@ -122,13 +122,46 @@
                         <span>Venta neta</span><strong t-esc="money(state.data.kpis.net_sales)"/><small>Venta bruta − devoluciones</small>
                     </div>
                     <div class="o_systore_kpi">
-                        <span>Costo neto</span><strong t-esc="money(state.data.kpis.net_cost)"/><small>Mercancía neta + comisiones</small>
+                        <span>Costo neto</span><strong t-esc="money(state.data.kpis.net_cost)"/><small>Mercancía neta + gastos de cobranza</small>
                     </div>
                     <div class="o_systore_kpi">
                         <span>Utilidad neta</span><strong t-esc="money(state.data.kpis.net_profit)"/><small>Venta neta − costo neto</small>
                     </div>
                     <div class="o_systore_kpi">
                         <span>Margen neto</span><strong t-esc="percent(state.data.kpis.net_margin)"/><small>Utilidad neta ÷ venta neta</small>
+                    </div>
+                </div>
+
+                <div class="o_systore_panel">
+                    <div class="o_systore_panel_title">
+                        <h2>Gastos y ajustes de cobranza</h2>
+                        <span>Los cupones y killers se muestran como referencia. La venta se toma de las facturas.</span>
+                    </div>
+                    <div class="o_systore_kpis">
+                        <div class="o_systore_kpi">
+                            <span>Gasto total de cobranza</span>
+                            <strong t-esc="money(state.data.kpis.collection_expense)"/>
+                        </div>
+                        <div class="o_systore_kpi">
+                            <span>Comisiones totales</span>
+                            <strong t-esc="money(state.data.kpis.commission_total)"/>
+                        </div>
+                        <t t-foreach="[
+                            ['commission_amount', 'Comisiones base'],
+                            ['other_commission_amount', 'Otras comisiones'],
+                            ['killer_commission_amount', 'Comisión killer'],
+                            ['coupon_commission_amount', 'Comisión cupón'],
+                            ['collection_tax_amount', 'Impuestos / retenciones'],
+                            ['collection_shipping_amount', 'Envío'],
+                            ['wholesale_expense_amount', 'Gasto general de Mayoreo'],
+                            ['coupon_amount', 'Cupones'],
+                            ['killer_amount', 'Killers']
+                        ]" t-as="item" t-key="item[0]">
+                            <div class="o_systore_kpi">
+                                <span t-esc="item[1]"/>
+                                <strong t-esc="money(state.data.collection[item[0]])"/>
+                            </div>
+                        </t>
                     </div>
                 </div>
 

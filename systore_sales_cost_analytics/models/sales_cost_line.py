@@ -99,47 +99,50 @@ class SystoreSalesCostLine(models.Model):
 
     commission_amount = fields.Monetary(string='Comisiones', currency_field='company_currency_id', readonly=True)
     other_commission_amount = fields.Monetary(string='Otras comisiones', currency_field='company_currency_id', readonly=True)
+    killer_commission_amount = fields.Monetary(string='Comisión killer', currency_field='company_currency_id', readonly=True)
+    coupon_commission_amount = fields.Monetary(string='Comisión cupón', currency_field='company_currency_id', readonly=True)
+    coupon_amount = fields.Monetary(string='Cupón', currency_field='company_currency_id', readonly=True)
+    killer_amount = fields.Monetary(string='Killer', currency_field='company_currency_id', readonly=True)
+    collection_tax_amount = fields.Monetary(string='Impuestos / retenciones de cobranza', currency_field='company_currency_id', readonly=True)
+    collection_shipping_amount = fields.Monetary(string='Envío de cobranza', currency_field='company_currency_id', readonly=True)
+    wholesale_expense_amount = fields.Monetary(string='Gasto general de Mayoreo', currency_field='company_currency_id', readonly=True)
     commission_total = fields.Monetary(string='Comisión total', currency_field='company_currency_id', compute='_compute_commercial', store=True)
     commission_unit = fields.Monetary(string='Comisión unitaria', currency_field='company_currency_id', compute='_compute_commercial', store=True)
-    commercial_unit_cost = fields.Monetary(string='Costo unitario con comisión', currency_field='company_currency_id', compute='_compute_commercial', store=True)
-    commercial_cost = fields.Monetary(string='Costo total con comisiones', currency_field='company_currency_id', compute='_compute_commercial', store=True)
+    collection_expense = fields.Monetary(string='Gasto de cobranza', currency_field='company_currency_id', compute='_compute_commercial', store=True)
+    commercial_unit_cost = fields.Monetary(string='Costo unitario comercial', currency_field='company_currency_id', compute='_compute_commercial', store=True)
+    commercial_cost = fields.Monetary(string='Costo comercial total', currency_field='company_currency_id', compute='_compute_commercial', store=True)
     commercial_profit = fields.Monetary(string='Utilidad comercial', currency_field='company_currency_id', compute='_compute_commercial', store=True)
     commercial_margin = fields.Float(string='Margen comercial', compute='_compute_commercial', store=True)
-    commission_status = fields.Selection([('linked','Línea vinculada'),('missing','Sin línea de venta'),('return','No aplica a devolución'),('pending','Pendiente de actualizar')], default='pending', string='Origen de comisión', readonly=True)
+    commission_status = fields.Selection([
+        ('linked', 'Revisión activa de cobranza'),
+        ('legacy', 'Expediente histórico de cobranza'),
+        ('wholesale', 'Gasto general de Mayoreo'),
+        ('missing', 'Sin cobranza vinculada'),
+        ('return', 'No aplica a devolución'),
+        ('pending', 'Pendiente de actualizar'),
+    ], default='pending', string='Origen de cobranza', readonly=True)
 
-    @api.depends('commission_amount', 'other_commission_amount', 'matched_quantity', 'invoice_quantity', 'total_cost', 'allocated_sale_amount', 'analytic_role', 'unit_cost_company')
+    @api.depends(
+        'commission_amount', 'other_commission_amount', 'killer_commission_amount',
+        'coupon_commission_amount', 'collection_tax_amount', 'collection_shipping_amount',
+        'wholesale_expense_amount', 'matched_quantity', 'invoice_quantity',
+        'total_cost', 'allocated_sale_amount', 'analytic_role', 'unit_cost_company',
+    )
     def _compute_commercial(self):
         for rec in self:
-            fee = rec.commission_amount + rec.other_commission_amount
+            fee = (
+                rec.commission_amount + rec.other_commission_amount
+                + rec.killer_commission_amount + rec.coupon_commission_amount
+            )
+            expense = fee + rec.collection_tax_amount + rec.collection_shipping_amount + rec.wholesale_expense_amount
             qty = abs(rec.matched_quantity or rec.invoice_quantity or 0)
             rec.commission_total = fee
             rec.commission_unit = fee / qty if qty else 0
-            rec.commercial_unit_cost = rec.unit_cost_company + rec.commission_unit
-            rec.commercial_cost = (-rec.total_cost if rec.analytic_role == 'transit_return' else rec.total_cost) + fee
+            rec.collection_expense = expense
+            rec.commercial_unit_cost = rec.unit_cost_company + (expense / qty if qty else 0)
+            rec.commercial_cost = (-rec.total_cost if rec.analytic_role == 'transit_return' else rec.total_cost) + expense
             rec.commercial_profit = rec.allocated_sale_amount - rec.commercial_cost
             rec.commercial_margin = rec.commercial_profit / rec.allocated_sale_amount if rec.allocated_sale_amount else 0
-
-    @api.model
-    def _commission_values(self, vals):
-        if vals.get('analytic_role') == 'transit_return':
-            return {'commission_status': 'return'}
-        aml = self.env['account.move.line'].sudo().browse(vals.get('invoice_line_id')).exists()
-        if not aml or aml.move_id.move_type != 'out_invoice':
-            return {'commission_status': 'return'}
-        line = self.env['sale.order.line'].sudo().browse(vals.get('sale_order_line_id')).exists()
-        if not line or line.company_id != aml.company_id or line.product_id != aml.product_id or not line.product_uom_qty:
-            return {'commission_status': 'missing'}
-        qty = abs(vals.get('matched_quantity') or vals.get('invoice_quantity') or 0)
-        # Stock allocations use product UoM; unmatched invoice quantities use invoice UoM.
-        uom = aml.product_id.uom_id if vals.get('matched_quantity') else aml.product_uom_id
-        qty = uom._compute_quantity(qty, line.product_uom, round=False) if uom else qty
-        ratio = qty / abs(line.product_uom_qty)
-        currency = line.currency_id
-        company = aml.company_id
-        date = aml.move_id.invoice_date or aml.move_id.date
-        return {'commission_status': 'linked',
-                'commission_amount': currency._convert(line.mkp_commission * ratio, company.currency_id, company, date),
-                'other_commission_amount': currency._convert(line.mkp_other_commission * ratio, company.currency_id, company, date)}
 
     reconciliation_state = fields.Selection([
         ('ok', 'Cuadre correcto'),
@@ -465,12 +468,16 @@ class SystoreSalesCostLine(models.Model):
 
     @api.model
     def rebuild_range(self, date_from, date_to, company=None):
+        if not self.env.su:
+            raise UserError(_('Usa el asistente Actualizar reporte para reconstruir el periodo.'))
         company = company or self.env.company
-        self.search([
+        previous = self.search([
             ('company_id', '=', company.id),
             ('invoice_date', '>=', date_from),
             ('invoice_date', '<=', date_to),
-        ]).unlink()
+        ])
+        previous_order_ids = previous.sale_order_id.ids
+        previous.unlink()
 
         AML = self.env['account.move.line'].sudo()
         domain = [
@@ -487,10 +494,10 @@ class SystoreSalesCostLine(models.Model):
         if 'display_type' in AML._fields:
             domain.append(('display_type', '=', 'product'))
         lines = AML.search(domain, order='move_id, id')
-        return self._rebuild_from_aml_lines(lines, company)
+        return self._rebuild_from_aml_lines(lines, company, previous_order_ids)
 
     @api.model
-    def _rebuild_from_aml_lines(self, lines, company):
+    def _rebuild_from_aml_lines(self, lines, company, previous_order_ids=()):
         """Reconstruye únicamente las líneas de factura fuente recibidas.
 
         Este helper permite reutilizar exactamente la misma lógica tanto para una
@@ -678,6 +685,9 @@ class SystoreSalesCostLine(models.Model):
                     }
                     builder.create(transit_vals)
                     created += 1
+        rebuilt = self.sudo().search([('invoice_line_id', 'in', lines.ids)])
+        order_ids = set(previous_order_ids).union(rebuilt.sale_order_id.ids)
+        self._sync_collection_orders(order_ids, extra_rows=rebuilt.filtered(lambda row: not row.sale_order_id))
         return created
 
     @api.model
@@ -728,12 +738,18 @@ class SystoreSalesCostLine(models.Model):
 
         # Borrar todas las líneas analíticas generadas por esas líneas de factura,
         # incluso si el filtro solo mostraba uno de sus lotes. Así no quedan duplicados.
-        self.sudo().search([('invoice_line_id', 'in', source_lines.ids)]).unlink()
+        previous = self.sudo().search([('invoice_line_id', 'in', source_lines.ids)])
+        previous_order_ids = defaultdict(list)
+        for order in previous.sale_order_id:
+            previous_order_ids[order.company_id.id].append(order.id)
+        previous.unlink()
 
         created = 0
         for company in source_lines.mapped('company_id'):
             company_lines = source_lines.filtered(lambda line: line.company_id == company).sorted(key=lambda line: (line.move_id.id, line.id))
-            created += self.sudo()._rebuild_from_aml_lines(company_lines, company)
+            created += self.sudo()._rebuild_from_aml_lines(
+                company_lines, company, previous_order_ids[company.id]
+            )
 
         action = self.env.ref('systore_sales_cost_analytics.action_systore_sales_cost_line').read()[0]
         action['domain'] = [('invoice_line_id', 'in', source_lines.ids)]
@@ -746,16 +762,16 @@ class SystoreSalesCostLine(models.Model):
         # Las líneas del reporte son derivadas. La creación normal queda bloqueada,
         # aunque los administradores tengan permiso Create para habilitar el importador
         # nativo de Odoo. El motor interno marca explícitamente su contexto.
-        if not self.env.context.get('systore_rebuild'):
+        if not self.env.su or not self.env.context.get('systore_rebuild'):
             raise UserError(_(
                 'No se pueden crear líneas nuevas en el Reporte consolidado. '
                 'Para importar costos, actualiza registros existentes usando su ID/ID externo y el campo Costo unitario.'
             ))
-        for vals in vals_list:
-            vals.update(self._commission_values(vals))
         return super().create(vals_list)
 
     def write(self, vals):
+        if not self.env.su and (set(self._collection_amount_fields) | {'commission_status'}).intersection(vals):
+            raise UserError(_('Los importes se actualizan desde Cobranza.'))
         if self.env.context.get('import_file'):
             invalid = set(vals) - {'unit_cost_company'}
             if invalid:
@@ -898,6 +914,8 @@ class SystoreSalesCostLine(models.Model):
             'gross_sales': 0.0, 'returns': 0.0, 'sale_cost': 0.0, 'return_cost': 0.0,
             'commission_total': 0.0, 'merchandise_sale_cost': 0.0, 'sale_pieces': 0.0, 'return_pieces': 0.0, 'issues': 0, 'total_lines': len(records),
         }
+        collection_totals = dict.fromkeys(self._collection_amount_fields, 0.0)
+        metrics['collection_expense'] = 0.0
         trend = defaultdict(lambda: {'sales': 0.0, 'returns': 0.0, 'sale_cost': 0.0, 'return_cost': 0.0})
         channels = defaultdict(lambda: self._systore_dashboard_bucket())
         products = defaultdict(lambda: self._systore_dashboard_bucket())
@@ -915,7 +933,10 @@ class SystoreSalesCostLine(models.Model):
             if not is_return:
                 metrics['merchandise_sale_cost'] += cost
                 metrics['commission_total'] += rec.commission_total
-                cost += rec.commission_total
+                for amount_field in collection_totals:
+                    collection_totals[amount_field] += rec[amount_field]
+                metrics['collection_expense'] += rec.collection_expense
+                cost += rec.collection_expense
             if is_return:
                 metrics['returns'] += amount
                 metrics['return_cost'] += cost
@@ -1038,6 +1059,7 @@ class SystoreSalesCostLine(models.Model):
                 'return_rate': return_rate,
                 'reconciliation_rate': reconciliation_rate,
             },
+            'collection': collection_totals,
             'trend': trend_rows,
             'channels': channel_rows[:10],
             'products': product_rows[:10],
