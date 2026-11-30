@@ -5,6 +5,7 @@ from collections import defaultdict
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
+from odoo.osv import expression
 from odoo.tools.safe_eval import safe_eval
 
 
@@ -855,6 +856,16 @@ class SystoreSalesCostLine(models.Model):
         return domain
 
     @api.model
+    def _systore_dashboard_order_domain(self, query):
+        references = dict.fromkeys(re.split(r'[\s,;]+', (query or '').strip()))
+        order_fields = ('sale_order_id.name', 'order_base', 'invoice_origin', 'sale_origin', 'marketplace_order_number')
+        domains = []
+        for reference in filter(None, references):
+            term = reference.replace('\\', '\\\\').replace('%', r'\%').replace('_', r'\_')
+            domains.extend([[(field, 'ilike', term)] for field in order_fields])
+        return expression.OR(domains) if domains else []
+
+    @api.model
     def get_dashboard_data(self, filters=None):
         """Devuelve los datos agregados del primer tablero Systore.
 
@@ -879,6 +890,8 @@ class SystoreSalesCostLine(models.Model):
             ('invoice_date', '<=', date_to),
         ]
         domain = list(base_domain) + self._systore_user_access_domain()
+        order_domain = self._systore_dashboard_order_domain(filters.get('order_search'))
+        domain += order_domain
         sale_states = filters.get('sale_state') or []
         if isinstance(sale_states, str):
             sale_states = [sale_states] if sale_states else []
@@ -1041,8 +1054,10 @@ class SystoreSalesCostLine(models.Model):
         return {
             'currency': self.env.company.currency_id.name or 'MXN',
             'applied_filters': {
+                'company_id': self.env.company.id,
                 'date_from': fields.Date.to_string(date_from),
                 'date_to': fields.Date.to_string(date_to),
+                'order_domain': order_domain,
             },
             'kpis': {
                 **metrics,

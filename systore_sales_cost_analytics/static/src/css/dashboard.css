@@ -36,3 +36,43 @@
 .o_systore_product_search_menu{padding-top:8px}
 .o_systore_product_search{width:100%;margin:0 0 6px!important;border:1px solid #d0d5dd!important;border-radius:7px!important;padding:7px 9px!important;background:#fff!important}
 .o_systore_filter_no_results{padding:10px 8px;color:#98a2b3;font-size:12px}
+
+.o_systore_order_search {
+    display: flex;
+    gap: 4px;
+}
+.o_systore_order_search input {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 39px;
+    margin-top: 0;
+}
+.o_systore_order_search .btn {
+    flex: 0 0 auto;
+    border: 1px solid #d0d5dd;
+}
+.o_systore_composition_segment {
+    flex-shrink: 0;
+}
+.o_systore_composition_segment.commission,
+.o_systore_chart_legend i.commission {
+    background: #7a5af8;
+}
+.o_systore_composition_signed {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+.o_systore_composition_signed_row {
+    position: relative;
+    height: 16px;
+    background: linear-gradient(to right, #f2f4f7 50%, #d0d5dd 50% 50.25%, #f2f4f7 50.25%);
+}
+.o_systore_composition_signed_row i {
+    position: absolute;
+}
+@media (min-width: 701px) {
+    .o_systore_composition_summary {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}

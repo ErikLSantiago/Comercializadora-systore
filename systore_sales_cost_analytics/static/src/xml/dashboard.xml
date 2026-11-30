@@ -94,6 +94,21 @@
                         <button type="button" class="o_systore_filter_trigger" t-on-click="() => this.toggleFilterMenu('salesperson_id')"><span t-if="!state.filters.salesperson_id.length" class="o_systore_filter_placeholder">Todos</span><span t-else="" class="o_systore_filter_chips"><t t-foreach="selectedLabels('salesperson_id', state.data.filters.salespersons || [])" t-as="label" t-key="label"><span class="o_systore_filter_chip"><t t-esc="label"/></span></t></span><i class="fa fa-caret-down"/></button>
                         <div t-if="state.openFilter === 'salesperson_id'" class="o_systore_filter_menu"><t t-foreach="state.data.filters.salespersons || []" t-as="item" t-key="item.id"><label class="o_systore_filter_option"><input type="checkbox" t-att-checked="isFilterSelected('salesperson_id',item.id)" t-on-change="() => this.toggleFilterValue('salesperson_id',item.id)"/><t t-esc="item.name"/></label></t><button type="button" class="btn btn-link btn-sm" t-on-click="() => this.clearOneFilter('salesperson_id')">Limpiar</button></div>
                     </div>
+                    <form class="o_systore_filter_field" t-on-submit.prevent="applyOrderSearch">
+                        <label for="systore_dashboard_order_search" class="o_systore_filter_label">Órdenes</label>
+                        <div class="o_systore_order_search">
+                            <input id="systore_dashboard_order_search" type="text" t-model="state.orderSearch"
+                                   placeholder="Buscar órdenes…"
+                                   title="Número de Odoo o Marketplace. Separa varias órdenes con comas o espacios."/>
+                            <button type="submit" class="btn btn-light" aria-label="Buscar órdenes" title="Buscar órdenes">
+                                <i class="fa fa-search" aria-hidden="true"/>
+                            </button>
+                            <button t-if="state.orderSearch || state.filters.order_search" type="button" class="btn btn-light"
+                                    t-on-click="clearOrderSearch" aria-label="Limpiar búsqueda de órdenes" title="Limpiar búsqueda">
+                                <i class="fa fa-times" aria-hidden="true"/>
+                            </button>
+                        </div>
+                    </form>
                 </div>
                 <div class="o_systore_filter_actions">
                     <button class="btn btn-primary" t-on-click="applyDates">Aplicar fechas</button>
@@ -168,28 +183,42 @@
                 <div class="o_systore_panel">
                     <div class="o_systore_panel_title">
                         <h2>Composición de venta bruta</h2>
-                        <span>Venta bruta = venta neta + devoluciones en tránsito</span>
+                        <span>Venta bruta = venta después de comisiones + comisiones + devoluciones en tránsito</span>
                     </div>
-                    <t t-if="state.data.kpis.gross_sales">
+                    <t t-set="composition" t-value="saleComposition"/>
+                    <t t-if="composition.gross || composition.maxMagnitude">
                         <div class="o_systore_composition_summary">
-                            <div><span>Venta bruta</span><strong t-esc="money(state.data.kpis.gross_sales)"/></div>
-                            <div><span>Venta neta</span><strong t-esc="money(state.data.kpis.net_sales)"/><small t-esc="percent(compositionShare(state.data.kpis.net_sales))"/></div>
-                            <div><span>Devoluciones en tránsito</span><strong t-esc="money(state.data.kpis.returns)"/><small t-esc="percent(compositionShare(state.data.kpis.returns))"/></div>
-                        </div>
-                        <div class="o_systore_composition_bar" t-att-title="'Venta bruta ' + money(state.data.kpis.gross_sales) + ' · Venta neta ' + money(state.data.kpis.net_sales) + ' · Devoluciones ' + money(state.data.kpis.returns)">
-                            <div class="o_systore_composition_segment sale" t-att-style="'width:' + compositionWidth(state.data.kpis.net_sales)">
-                                <span t-if="compositionShare(state.data.kpis.net_sales) &gt; 0.12">Venta neta</span>
+                            <div><span>Venta bruta</span><strong t-esc="money(composition.gross)"/></div>
+                            <div t-foreach="composition.rows" t-as="component" t-key="component.key">
+                                <span t-esc="component.label"/>
+                                <strong t-esc="money(component.amount)"/>
+                                <small t-if="composition.gross" t-esc="compositionPercent(component.amount, composition.gross)"/>
                             </div>
-                            <div class="o_systore_composition_segment return" t-att-style="'width:' + compositionWidth(state.data.kpis.returns)">
-                                <span t-if="compositionShare(state.data.kpis.returns) &gt; 0.12">Devolución</span>
+                        </div>
+                        <div t-if="composition.stacked" class="o_systore_composition_bar">
+                            <div t-foreach="composition.rows" t-as="component" t-key="component.key"
+                                 t-att-class="'o_systore_composition_segment ' + component.key"
+                                 t-att-style="'width:' + (100 * component.amount / composition.gross) + '%'"
+                                 t-att-title="component.label + ' ' + money(component.amount)">
+                                <span t-if="component.amount / composition.gross &gt; 0.16" t-esc="component.label"/>
+                            </div>
+                        </div>
+                        <div t-elif="composition.maxMagnitude" class="o_systore_composition_signed">
+                            <div t-foreach="composition.rows" t-as="component" t-key="component.key"
+                                 class="o_systore_composition_signed_row"
+                                 t-att-title="component.label + ' ' + money(component.amount)">
+                                <t t-set="width" t-value="50 * Math.abs(component.amount) / composition.maxMagnitude"/>
+                                <i t-att-class="'o_systore_composition_segment ' + component.key"
+                                   t-att-style="'width:' + width + '%;left:' + (component.amount &lt; 0 ? 50 - width : 50) + '%'"/>
                             </div>
                         </div>
                         <div class="o_systore_chart_legend">
-                            <span><i class="sale"/>Venta neta</span>
-                            <span><i class="return"/>Devoluciones en tránsito</span>
+                            <span t-foreach="composition.rows" t-as="component" t-key="component.key">
+                                <i t-att-class="component.key"/><t t-esc="component.label"/>
+                            </span>
                         </div>
                     </t>
-                    <t t-if="!state.data.kpis.gross_sales"><div class="o_systore_empty">No hay venta para los filtros seleccionados.</div></t>
+                    <t t-else=""><div class="o_systore_empty">No hay movimientos para los filtros seleccionados.</div></t>
                 </div>
 
                 <div class="o_systore_four_columns o_systore_pie_grid">
