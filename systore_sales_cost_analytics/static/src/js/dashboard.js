@@ -10,20 +10,23 @@ export class SystoreSalesCostDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.dashboardRequest = 0;
         this.state = useState({
             loading: true,
             openFilter: "",
             productSearch: "",
+            orderSearch: "",
             pieMetrics: { channels: "sales", customers: "sales", contacts: "sales", products: "sales", vendors: "sales", categories: "sales", conditions: "sales" },
             data: {
                 currency: "MXN",
                 filters: {sales_channels: [], accounts: [], partners: [], products: [], vendors: [], salespersons: []},
-                kpis: {}, trend: [], channels: [], products: [], vendors: [], return_channels: [], reconciliation: [],
+                kpis: {}, collection: {}, trend: [], channels: [], products: [], vendors: [], return_channels: [], reconciliation: [],
             },
             filters: {
                 month: "",
                 date_from: "",
                 date_to: "",
+                order_search: "",
                 sale_state: [],
                 sales_channel: [],
                 account_id: [],
@@ -38,17 +41,35 @@ export class SystoreSalesCostDashboard extends Component {
     }
 
     async loadData() {
+        const request = ++this.dashboardRequest;
         this.state.loading = true;
         const { month, ...payload } = this.state.filters;
         for (const key of ["account_id", "partner_id", "product_id", "vendor_id", "salesperson_id"]) {
             payload[key] = (payload[key] || []).map((value) => Number(value));
         }
-        const data = await this.orm.call("systore.sales.cost.line", "get_dashboard_data", [payload]);
-        this.state.data = data;
-        this.state.filters.date_from = data.applied_filters.date_from;
-        this.state.filters.date_to = data.applied_filters.date_to;
-        this.syncMonthFromDates();
-        this.state.loading = false;
+        try {
+            const data = await this.orm.call("systore.sales.cost.line", "get_dashboard_data", [payload]);
+            if (request === this.dashboardRequest) {
+                this.state.data = data;
+                this.state.filters.date_from = data.applied_filters.date_from;
+                this.state.filters.date_to = data.applied_filters.date_to;
+                this.syncMonthFromDates();
+            }
+        } finally {
+            if (request === this.dashboardRequest) {
+                this.state.loading = false;
+            }
+        }
+    }
+
+    applyOrderSearch() {
+        this.state.filters.order_search = this.state.orderSearch.trim();
+        return this.loadData();
+    }
+
+    clearOrderSearch() {
+        this.state.orderSearch = "";
+        return this.applyOrderSearch();
     }
 
     statusOptions() {
@@ -179,7 +200,9 @@ export class SystoreSalesCostDashboard extends Component {
 
     clearFilters() {
         this.state.openFilter = "";
+        this.state.orderSearch = "";
         Object.assign(this.state.filters, {
+            order_search: "",
             sale_state: [],
             sales_channel: [],
             account_id: [],
@@ -273,20 +296,31 @@ export class SystoreSalesCostDashboard extends Component {
         return index % step === 0 || index === length - 1;
     }
 
-    compositionShare(value) {
-        const gross = Math.max(0, this.state.data?.kpis?.gross_sales || 0);
-        if (!gross) return 0;
-        return Math.max(0, Math.min(1, (value || 0) / gross));
+    get saleComposition() {
+        const { gross_sales: gross = 0, net_sales: net = 0, commission_total: commission = 0, returns = 0 } =
+            this.state.data.kpis;
+        const rows = [
+            { key: "sale", label: "Venta después de comisiones", amount: net - commission },
+            { key: "commission", label: "Comisiones totales", amount: commission },
+            { key: "return", label: "Devoluciones en tránsito", amount: returns },
+        ];
+        const stacked = gross > 0 && rows.every((row) => row.amount >= 0);
+        const maxMagnitude = Math.max(...rows.map((row) => Math.abs(row.amount)));
+        return { gross, rows, stacked, maxMagnitude };
     }
 
-    compositionWidth(value) {
-        return `${this.compositionShare(value) * 100}%`;
+    compositionPercent(amount, gross) {
+        const ratio = amount / gross;
+        if (ratio > 0 && ratio < 0.0001) return "<0.01%";
+        if (ratio < 0 && ratio > -0.0001) return ">−0.01%";
+        return new Intl.NumberFormat("es-MX", { style: "percent", maximumFractionDigits: 2 }).format(ratio);
     }
-
 
     currentDomain(extraDomain = []) {
         const f = this.state.filters;
-        const domain = [];
+        const applied = this.state.data?.applied_filters;
+        const domain = [...(applied?.order_domain || [])];
+        if (applied?.company_id) domain.push(["company_id", "=", applied.company_id]);
         if (f.date_from) domain.push(["invoice_date", ">=", f.date_from]);
         if (f.date_to) domain.push(["invoice_date", "<=", f.date_to]);
         if (f.sale_state?.length) domain.push(["sale_state", "in", f.sale_state]);
