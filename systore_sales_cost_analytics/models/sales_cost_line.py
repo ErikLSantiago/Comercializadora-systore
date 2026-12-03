@@ -991,7 +991,7 @@ class SystoreSalesCostLine(models.Model):
             self._systore_add_dashboard_bucket(categories[category_key], amount, cost, pieces, is_return)
             self._systore_add_dashboard_bucket(conditions[condition_key], amount, cost, pieces, is_return)
 
-        gross_profit = metrics['gross_sales'] - metrics['sale_cost']
+        gross_profit = metrics['gross_sales'] - metrics['merchandise_sale_cost']
         gross_margin = gross_profit / metrics['gross_sales'] if metrics['gross_sales'] else 0.0
         net_sales = metrics['gross_sales'] - metrics['returns']
         net_cost = metrics['sale_cost'] - metrics['return_cost']
