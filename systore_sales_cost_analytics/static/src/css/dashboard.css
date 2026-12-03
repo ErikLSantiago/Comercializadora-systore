@@ -79,8 +79,61 @@
     background: #ef4444;
 }
 .o_systore_composition_segment.margin,
-.o_systore_chart_legend i.margin {
+.o_systore_chart_legend i.margin,
+.o_systore_composition_legend i.margin {
     background: #12b76a;
+}
+.o_systore_composition_legend i.cost { background: #f79009; }
+.o_systore_composition_legend i.commission { background: #7a5af8; }
+.o_systore_composition_legend i.taxes { background: #f59e0b; }
+.o_systore_composition_legend i.shipping { background: #3b82f6; }
+.o_systore_composition_legend i.other-commission { background: #64748b; }
+.o_systore_composition_legend i.killer-commission { background: #ef4444; }
+.o_systore_composition_panel .o_systore_composition_summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+}
+.o_systore_composition_panel .o_systore_composition_summary > div {
+    min-height: 86px;
+    padding: 16px;
+    border-color: #dfe3ea;
+    background: #fbfcfe;
+}
+.o_systore_composition_panel .o_systore_composition_summary > div.is-profit {
+    border-color: #a6e0c3;
+    background: #f4fbf7;
+}
+.o_systore_composition_panel .o_systore_composition_bar {
+    height: 58px;
+    margin-bottom: 18px;
+    border-radius: 10px;
+}
+.o_systore_composition_legend {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(160px, 1fr));
+    gap: 14px 20px;
+}
+.o_systore_composition_legend > div {
+    display: grid;
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 7px;
+}
+.o_systore_composition_legend i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+.o_systore_composition_legend span {
+    overflow: hidden;
+    color: #566176;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.o_systore_composition_legend strong { font-size: 13px; }
+.o_systore_composition_legend small {
+    grid-column: 2 / -1;
+    color: #98a2b3;
 }
 .o_systore_composition_signed {
     display: grid;
@@ -99,4 +152,12 @@
     .o_systore_composition_summary {
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
+}
+@media (max-width: 1100px) {
+    .o_systore_composition_panel .o_systore_composition_summary,
+    .o_systore_composition_legend { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+    .o_systore_composition_panel .o_systore_composition_summary,
+    .o_systore_composition_legend { grid-template-columns: 1fr; }
 }
