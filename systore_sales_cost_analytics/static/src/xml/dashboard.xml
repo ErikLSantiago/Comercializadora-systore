@@ -125,13 +125,13 @@
                         <span>Venta bruta</span><strong t-esc="money(state.data.kpis.gross_sales)"/><small>Antes de devoluciones</small>
                     </div>
                     <div class="o_systore_kpi">
-                        <span>Costo bruto</span><strong t-esc="money(state.data.kpis.sale_cost)"/><small>Mercancía + gastos de cobranza</small>
+                        <span>Costo bruto</span><strong t-esc="money(state.data.kpis.merchandise_sale_cost)"/><small>Solo costo de venta</small>
                     </div>
                     <div class="o_systore_kpi">
-                        <span>Utilidad bruta</span><strong t-esc="money(state.data.kpis.gross_profit)"/><small>Venta bruta − costo bruto</small>
+                        <span>Utilidad bruta</span><strong t-esc="money(state.data.kpis.gross_profit)"/><small>Antes de gastos de cobranza</small>
                     </div>
                     <div class="o_systore_kpi">
-                        <span>Margen bruto</span><strong t-esc="percent(state.data.kpis.gross_margin)"/><small>Utilidad bruta ÷ venta bruta</small>
+                        <span>Margen bruto</span><strong t-esc="percent(state.data.kpis.gross_margin)"/><small>Antes de gastos de cobranza</small>
                     </div>
                     <div class="o_systore_kpi">
                         <span>Venta neta</span><strong t-esc="money(state.data.kpis.net_sales)"/><small>Venta bruta − devoluciones</small>
@@ -145,6 +145,48 @@
                     <div class="o_systore_kpi">
                         <span>Margen neto</span><strong t-esc="percent(state.data.kpis.net_margin)"/><small>Utilidad neta ÷ venta neta</small>
                     </div>
+                </div>
+
+                <div class="o_systore_panel o_systore_composition_panel">
+                    <div class="o_systore_panel_title">
+                        <h2>Composición de venta bruta</h2>
+                        <span><t t-esc="state.data.kpis.total_lines"/> líneas · Utilidad después de costo y gastos</span>
+                    </div>
+                    <t t-set="composition" t-value="saleComposition"/>
+                    <t t-if="composition.gross || composition.maxMagnitude">
+                        <div class="o_systore_composition_summary">
+                            <div><span>Venta bruta</span><strong t-esc="money(composition.gross)"/></div>
+                            <div><span>Costo mercancía</span><strong t-esc="money(composition.cost)"/></div>
+                            <div><span>Gastos de cobranza</span><strong t-esc="money(composition.expense)"/></div>
+                            <div class="is-profit"><span>Utilidad</span><strong t-esc="money(composition.margin)"/></div>
+                        </div>
+                        <div t-if="composition.stacked" class="o_systore_composition_bar">
+                            <div t-foreach="composition.rows" t-as="component" t-key="component.key"
+                                 t-att-class="'o_systore_composition_segment ' + component.key"
+                                 t-att-style="'width:' + (100 * component.amount / composition.gross) + '%'"
+                                 t-att-title="component.label + ' ' + money(component.amount)">
+                                <span t-if="component.amount / composition.gross &gt;= 0.1" t-esc="component.label"/>
+                            </div>
+                        </div>
+                        <div t-elif="composition.maxMagnitude" class="o_systore_composition_signed">
+                            <div t-foreach="composition.rows" t-as="component" t-key="component.key"
+                                 class="o_systore_composition_signed_row"
+                                 t-att-title="component.label + ' ' + money(component.amount)">
+                                <t t-set="width" t-value="50 * Math.abs(component.amount) / composition.maxMagnitude"/>
+                                <i t-att-class="'o_systore_composition_segment ' + component.key"
+                                   t-att-style="'width:' + width + '%;left:' + (component.amount &lt; 0 ? 50 - width : 50) + '%'"/>
+                            </div>
+                        </div>
+                        <div class="o_systore_composition_legend">
+                            <div t-foreach="composition.rows" t-as="component" t-key="component.key">
+                                <i t-att-class="component.key"/>
+                                <span t-esc="component.label"/>
+                                <strong t-esc="money(component.amount)"/>
+                                <small t-if="composition.gross" t-esc="compositionPercent(component.amount, composition.gross)"/>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-else=""><div class="o_systore_empty">No hay movimientos para los filtros seleccionados.</div></t>
                 </div>
 
                 <div class="o_systore_panel">
@@ -194,48 +236,6 @@
                             <small>Comisiones + impuestos + envío + otras + comisiones killers</small>
                         </div>
                     </div>
-                </div>
-
-                <div class="o_systore_panel o_systore_composition_panel">
-                    <div class="o_systore_panel_title">
-                        <h2>Composición de venta bruta</h2>
-                        <span><t t-esc="state.data.kpis.total_lines"/> líneas · Utilidad después de costo y gastos</span>
-                    </div>
-                    <t t-set="composition" t-value="saleComposition"/>
-                    <t t-if="composition.gross || composition.maxMagnitude">
-                        <div class="o_systore_composition_summary">
-                            <div><span>Venta bruta</span><strong t-esc="money(composition.gross)"/></div>
-                            <div><span>Costo mercancía</span><strong t-esc="money(composition.cost)"/></div>
-                            <div><span>Gastos de cobranza</span><strong t-esc="money(composition.expense)"/></div>
-                            <div class="is-profit"><span>Utilidad</span><strong t-esc="money(composition.margin)"/></div>
-                        </div>
-                        <div t-if="composition.stacked" class="o_systore_composition_bar">
-                            <div t-foreach="composition.rows" t-as="component" t-key="component.key"
-                                 t-att-class="'o_systore_composition_segment ' + component.key"
-                                 t-att-style="'width:' + (100 * component.amount / composition.gross) + '%'"
-                                 t-att-title="component.label + ' ' + money(component.amount)">
-                                <span t-if="component.amount / composition.gross &gt;= 0.1" t-esc="component.label"/>
-                            </div>
-                        </div>
-                        <div t-elif="composition.maxMagnitude" class="o_systore_composition_signed">
-                            <div t-foreach="composition.rows" t-as="component" t-key="component.key"
-                                 class="o_systore_composition_signed_row"
-                                 t-att-title="component.label + ' ' + money(component.amount)">
-                                <t t-set="width" t-value="50 * Math.abs(component.amount) / composition.maxMagnitude"/>
-                                <i t-att-class="'o_systore_composition_segment ' + component.key"
-                                   t-att-style="'width:' + width + '%;left:' + (component.amount &lt; 0 ? 50 - width : 50) + '%'"/>
-                            </div>
-                        </div>
-                        <div class="o_systore_composition_legend">
-                            <div t-foreach="composition.rows" t-as="component" t-key="component.key">
-                                <i t-att-class="component.key"/>
-                                <span t-esc="component.label"/>
-                                <strong t-esc="money(component.amount)"/>
-                                <small t-if="composition.gross" t-esc="compositionPercent(component.amount, composition.gross)"/>
-                            </div>
-                        </div>
-                    </t>
-                    <t t-else=""><div class="o_systore_empty">No hay movimientos para los filtros seleccionados.</div></t>
                 </div>
 
                 <div class="o_systore_four_columns o_systore_pie_grid">
