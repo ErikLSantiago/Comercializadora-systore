@@ -944,6 +944,8 @@ class SystoreSalesCostLine(models.Model):
             pieces = abs(rec.matched_quantity or 0.0)
             is_return = rec.sale_state == 'return'
             if not is_return:
+                # Killer es un ingreso adicional pagado por el pedido.
+                amount += rec.killer_amount
                 dashboard_expense = (
                     rec.commission_amount
                     + rec.collection_tax_amount

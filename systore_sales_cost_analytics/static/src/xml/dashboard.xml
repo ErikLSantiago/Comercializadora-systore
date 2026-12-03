@@ -128,16 +128,16 @@
                         <span>Costo bruto</span><strong t-esc="money(state.data.kpis.merchandise_sale_cost)"/><small>Solo costo de venta</small>
                     </div>
                     <div class="o_systore_kpi">
-                        <span>Utilidad bruta</span><strong t-esc="money(state.data.kpis.gross_profit)"/><small>Antes de gastos de cobranza</small>
+                        <span>Utilidad bruta</span><strong t-esc="money(state.data.kpis.gross_profit)"/><small>Antes de comisiones y gastos</small>
                     </div>
                     <div class="o_systore_kpi">
-                        <span>Margen bruto</span><strong t-esc="percent(state.data.kpis.gross_margin)"/><small>Antes de gastos de cobranza</small>
+                        <span>Margen bruto</span><strong t-esc="percent(state.data.kpis.gross_margin)"/><small>Antes de comisiones y gastos</small>
                     </div>
                     <div class="o_systore_kpi">
                         <span>Venta neta</span><strong t-esc="money(state.data.kpis.net_sales)"/><small>Venta bruta − devoluciones</small>
                     </div>
                     <div class="o_systore_kpi">
-                        <span>Costo neto</span><strong t-esc="money(state.data.kpis.net_cost)"/><small>Mercancía neta + gastos de cobranza</small>
+                        <span>Costo neto</span><strong t-esc="money(state.data.kpis.net_cost)"/><small>Mercancía neta + comisiones y gastos</small>
                     </div>
                     <div class="o_systore_kpi">
                         <span>Utilidad neta</span><strong t-esc="money(state.data.kpis.net_profit)"/><small>Venta neta − costo neto</small>
@@ -157,7 +157,7 @@
                         <div class="o_systore_composition_summary">
                             <div><span>Venta bruta</span><strong t-esc="money(composition.gross)"/></div>
                             <div><span>Costo mercancía</span><strong t-esc="money(composition.cost)"/></div>
-                            <div><span>Gastos de cobranza</span><strong t-esc="money(composition.expense)"/></div>
+                            <div><span>Comisiones y gastos totales</span><strong t-esc="money(composition.expense)"/></div>
                             <div class="is-profit"><span>Utilidad</span><strong t-esc="money(composition.margin)"/></div>
                         </div>
                         <div t-if="composition.stacked" class="o_systore_composition_bar">
