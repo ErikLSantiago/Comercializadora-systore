@@ -58,6 +58,30 @@
 .o_systore_chart_legend i.commission {
     background: #7a5af8;
 }
+.o_systore_composition_segment.cost,
+.o_systore_chart_legend i.cost {
+    background: #f79009;
+}
+.o_systore_composition_segment.taxes,
+.o_systore_chart_legend i.taxes {
+    background: #f59e0b;
+}
+.o_systore_composition_segment.shipping,
+.o_systore_chart_legend i.shipping {
+    background: #3b82f6;
+}
+.o_systore_composition_segment.other-commission,
+.o_systore_chart_legend i.other-commission {
+    background: #64748b;
+}
+.o_systore_composition_segment.killer-commission,
+.o_systore_chart_legend i.killer-commission {
+    background: #ef4444;
+}
+.o_systore_composition_segment.margin,
+.o_systore_chart_legend i.margin {
+    background: #12b76a;
+}
 .o_systore_composition_signed {
     display: grid;
     gap: 4px;

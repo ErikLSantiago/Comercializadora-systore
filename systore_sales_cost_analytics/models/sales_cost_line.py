@@ -944,12 +944,19 @@ class SystoreSalesCostLine(models.Model):
             pieces = abs(rec.matched_quantity or 0.0)
             is_return = rec.sale_state == 'return'
             if not is_return:
+                dashboard_expense = (
+                    rec.commission_amount
+                    + rec.collection_tax_amount
+                    + rec.collection_shipping_amount
+                    + rec.other_commission_amount
+                    + rec.killer_commission_amount
+                )
                 metrics['merchandise_sale_cost'] += cost
-                metrics['commission_total'] += rec.commission_total
+                metrics['commission_total'] += dashboard_expense
                 for amount_field in collection_totals:
                     collection_totals[amount_field] += rec[amount_field]
-                metrics['collection_expense'] += rec.collection_expense
-                cost += rec.collection_expense
+                metrics['collection_expense'] += dashboard_expense
+                cost += dashboard_expense
             if is_return:
                 metrics['returns'] += amount
                 metrics['return_cost'] += cost

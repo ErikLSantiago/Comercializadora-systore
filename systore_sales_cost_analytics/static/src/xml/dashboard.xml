@@ -150,40 +150,56 @@
                 <div class="o_systore_panel">
                     <div class="o_systore_panel_title">
                         <h2>Gastos y ajustes de cobranza</h2>
-                        <span>Los cupones y killers se muestran como referencia. La venta se toma de las facturas.</span>
+                        <span>Totales del periodo consultado. Cupones y killers se muestran como referencia.</span>
                     </div>
                     <div class="o_systore_kpis">
                         <div class="o_systore_kpi">
-                            <span>Gasto total de cobranza</span>
-                            <strong t-esc="money(state.data.kpis.collection_expense)"/>
+                            <span>Comisiones</span>
+                            <strong t-esc="money(state.data.collection.commission_amount)"/>
+                            <small>Total del periodo consultado</small>
+                        </div>
+                        <div class="o_systore_kpi">
+                            <span>Impuestos</span>
+                            <strong t-esc="money(state.data.collection.collection_tax_amount)"/>
+                            <small>Total del periodo consultado</small>
+                        </div>
+                        <div class="o_systore_kpi">
+                            <span>Envío</span>
+                            <strong t-esc="money(state.data.collection.collection_shipping_amount)"/>
+                            <small>Total del periodo consultado</small>
+                        </div>
+                        <div class="o_systore_kpi">
+                            <span>Otras comisiones</span>
+                            <strong t-esc="money(state.data.collection.other_commission_amount)"/>
+                            <small>Total del periodo consultado</small>
+                        </div>
+                        <div class="o_systore_kpi">
+                            <span>Killers</span>
+                            <strong t-esc="money(state.data.collection.killer_amount)"/>
+                            <small>Total del periodo consultado</small>
+                        </div>
+                        <div class="o_systore_kpi">
+                            <span>Comisiones Killers</span>
+                            <strong t-esc="money(state.data.collection.killer_commission_amount)"/>
+                            <small>Total del periodo consultado</small>
+                        </div>
+                        <div class="o_systore_kpi">
+                            <span>Cupones</span>
+                            <strong t-esc="money(state.data.collection.coupon_amount)"/>
+                            <small>Total del periodo consultado</small>
                         </div>
                         <div class="o_systore_kpi">
                             <span>Comisiones totales</span>
                             <strong t-esc="money(state.data.kpis.commission_total)"/>
+                            <small>Comisiones + impuestos + envío + otras + comisiones killers</small>
                         </div>
-                        <t t-foreach="[
-                            ['commission_amount', 'Comisiones base'],
-                            ['other_commission_amount', 'Otras comisiones'],
-                            ['killer_commission_amount', 'Comisión killer'],
-                            ['coupon_commission_amount', 'Comisión cupón'],
-                            ['collection_tax_amount', 'Impuestos / retenciones'],
-                            ['collection_shipping_amount', 'Envío'],
-                            ['wholesale_expense_amount', 'Gasto general de Mayoreo'],
-                            ['coupon_amount', 'Cupones'],
-                            ['killer_amount', 'Killers']
-                        ]" t-as="item" t-key="item[0]">
-                            <div class="o_systore_kpi">
-                                <span t-esc="item[1]"/>
-                                <strong t-esc="money(state.data.collection[item[0]])"/>
-                            </div>
-                        </t>
                     </div>
                 </div>
 
                 <div class="o_systore_panel">
                     <div class="o_systore_panel_title">
                         <h2>Composición de venta bruta</h2>
-                        <span>Venta bruta = venta después de comisiones + comisiones + devoluciones en tránsito</span>
+                        <span>Venta bruta = costo + gastos de cobranza + margen después de gastos</span>
                     </div>
                     <t t-set="composition" t-value="saleComposition"/>
                     <t t-if="composition.gross || composition.maxMagnitude">
