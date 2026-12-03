@@ -297,12 +297,25 @@ export class SystoreSalesCostDashboard extends Component {
     }
 
     get saleComposition() {
-        const { gross_sales: gross = 0, net_sales: net = 0, commission_total: commission = 0, returns = 0 } =
-            this.state.data.kpis;
+        const {
+            gross_sales: gross = 0,
+            merchandise_sale_cost: cost = 0,
+        } = this.state.data.kpis;
+        const collection = this.state.data.collection || {};
+        const commission = collection.commission_amount || 0;
+        const taxes = collection.collection_tax_amount || 0;
+        const shipping = collection.collection_shipping_amount || 0;
+        const otherCommission = collection.other_commission_amount || 0;
+        const killerCommission = collection.killer_commission_amount || 0;
+        const margin = gross - cost - commission - taxes - shipping - otherCommission - killerCommission;
         const rows = [
-            { key: "sale", label: "Venta después de comisiones", amount: net - commission },
-            { key: "commission", label: "Comisiones totales", amount: commission },
-            { key: "return", label: "Devoluciones en tránsito", amount: returns },
+            { key: "cost", label: "Costo", amount: cost },
+            { key: "commission", label: "Comisiones", amount: commission },
+            { key: "taxes", label: "Impuestos", amount: taxes },
+            { key: "shipping", label: "Envío", amount: shipping },
+            { key: "other-commission", label: "Otras comisiones", amount: otherCommission },
+            { key: "killer-commission", label: "Comisiones killers", amount: killerCommission },
+            { key: "margin", label: "Margen después de gastos", amount: margin },
         ];
         const stacked = gross > 0 && rows.every((row) => row.amount >= 0);
         const maxMagnitude = Math.max(...rows.map((row) => Math.abs(row.amount)));
