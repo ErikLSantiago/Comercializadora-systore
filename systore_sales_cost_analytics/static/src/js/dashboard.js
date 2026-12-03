@@ -319,7 +319,8 @@ export class SystoreSalesCostDashboard extends Component {
         ];
         const stacked = gross > 0 && rows.every((row) => row.amount >= 0);
         const maxMagnitude = Math.max(...rows.map((row) => Math.abs(row.amount)));
-        return { gross, rows, stacked, maxMagnitude };
+        const expense = commission + taxes + shipping + otherCommission + killerCommission;
+        return { gross, cost, expense, margin, rows, stacked, maxMagnitude };
     }
 
     compositionPercent(amount, gross) {

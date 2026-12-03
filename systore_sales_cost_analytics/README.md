@@ -36,7 +36,7 @@ Después de cambios en reglas de negocio, lotes o campos de producto, ejecutar *
 
 ## Versión
 
-18.0.1.5.3
+18.0.1.5.4
 
 ## Costo manual de respaldo
 
@@ -62,6 +62,8 @@ La importación está protegida: no permite crear líneas analíticas nuevas ni 
 ## Rentabilidad neta del tablero
 
 La versión 18.0.1.5.3 ordena los gastos de cobranza por concepto y calcula el costo neto con costo de mercancía, comisiones, impuestos, envío, otras comisiones y comisiones killers. La utilidad y el margen netos usan el mismo costo. La composición de venta bruta separa esos conceptos y presenta en verde el margen restante después de gastos; killers y cupones permanecen como referencias y no se suman nuevamente al costo.
+
+La versión 18.0.1.5.4 presenta la composición con tarjetas de Venta bruta, Costo mercancía, Gastos de cobranza y Utilidad; una barra apilada con la Utilidad en verde; y una leyenda responsiva con importe y porcentaje por concepto.
 
 ## Cobranza en Analítica de ventas
 
