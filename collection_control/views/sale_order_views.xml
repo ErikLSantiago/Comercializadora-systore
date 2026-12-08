@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_sale_order_form_mkp_collection" model="ir.ui.view">
+        <field name="name">sale.order.form.mkp.collection.button</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_open_mkp_collection" type="object" class="oe_stat_button"
+                        icon="fa-money" invisible="mkp_collection_type == 'wholesale'"
+                        groups="collection_control.group_mkp_collection_operator">
+                    <field name="mkp_collection_event_count" widget="statinfo" string="Cobranza"/>
+                </button>
+                <button name="action_open_mkp_returns" type="object"
+                        class="oe_stat_button text-danger" icon="fa-undo"
+                        invisible="mkp_return_count == 0 or mkp_collection_type == 'wholesale'"
+                        groups="collection_control.group_mkp_collection_operator">
+                    <field name="mkp_return_count" widget="statinfo" string="Devoluciones"/>
+                </button>
+            </xpath>
+            <xpath expr="//group[@name='sale_header']/group[@name='order_details']" position="inside">
+                <field name="mkp_collection_type"
+                       groups="collection_control.group_mkp_collection_operator"/>
+            </xpath>
+            <xpath expr="//sheet/notebook" position="inside">
+                <page string="Pagos mayoreo" name="mkp_wholesale_payments"
+                      invisible="mkp_collection_type != 'wholesale'"
+                      groups="collection_control.group_mkp_collection_operator">
+                    <group>
+                        <group string="Resumen de la orden">
+                            <field name="amount_total" readonly="1"/>
+                            <field name="mkp_wholesale_general_expense"/>
+                            <field name="mkp_wholesale_expense_note"
+                                   placeholder="Concepto o referencia del gasto general"/>
+                            <field name="mkp_wholesale_net_expected" readonly="1"/>
+                        </group>
+                        <group string="Cobro general">
+                            <field name="mkp_wholesale_paid" readonly="1"/>
+                            <field name="mkp_wholesale_pending" readonly="1"/>
+                            <field name="mkp_wholesale_amount_to_collect" readonly="1"/>
+                        </group>
+                    </group>
+                    <separator string="Pagos manuales de la orden"/>
+                    <field name="mkp_wholesale_payment_ids" nolabel="1"
+                           context="{'default_sale_order_id': id}">
+                        <list editable="bottom" create="1" delete="0"
+                              default_order="payment_date desc,id desc"
+                              decoration-muted="payment_status == 'cancelled'"
+                              decoration-success="payment_status == 'paid'"
+                              decoration-warning="payment_status in ('held', 'pending')">
+                            <field name="operation_type"/>
+                            <field name="payment_date"/>
+                            <field name="payment_reference"/>
+                            <field name="amount" sum="Total"/>
+                            <field name="payment_status"/>
+                            <field name="notes" optional="show"/>
+                            <field name="create_uid" string="Registrado por" readonly="1"
+                                   optional="hide"/>
+                            <field name="create_date" string="Registrado el" readonly="1"
+                                   optional="hide"/>
+                            <field name="write_uid" string="Última modificación por" readonly="1"
+                                   optional="hide"/>
+                            <field name="write_date" string="Última modificación" readonly="1"
+                                   optional="hide"/>
+                            <field name="currency_id" column_invisible="True"/>
+                        </list>
+                    </field>
+                    <div class="text-muted mt-2">
+                        Los pagos Pagados reducen el saldo; los Reembolsos lo incrementan.
+                        Las Notas de crédito y Descuentos se capturan con importe negativo;
+                        los Ajustes admiten valores positivos o negativos.
+                        Los registros se cancelan mediante su Estado y no se eliminan.
+                    </div>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list" position="inside">
+                <field name="mkp_commission" readonly="1" optional="show" invisible="display_type"
+                       column_invisible="parent.mkp_collection_type == 'wholesale'"
+                       groups="collection_control.group_mkp_collection_operator"/>
+                <field name="mkp_shipping" readonly="1" optional="show" invisible="display_type"
+                       column_invisible="parent.mkp_collection_type == 'wholesale'"
+                       groups="collection_control.group_mkp_collection_operator"/>
+                <field name="mkp_withholding" readonly="1" optional="show" invisible="display_type"
+                       column_invisible="parent.mkp_collection_type == 'wholesale'"
+                       groups="collection_control.group_mkp_collection_operator"/>
+                <field name="mkp_other_commission" readonly="1" optional="show" invisible="display_type"
+                       column_invisible="parent.mkp_collection_type == 'wholesale'"
+                       groups="collection_control.group_mkp_collection_operator"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
