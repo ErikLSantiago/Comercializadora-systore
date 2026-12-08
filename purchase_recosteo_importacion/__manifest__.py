@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "Recosteo de Compras (MXN) - Desglose de Costos",
-    "version": "18.0.1.1.10",
+    "version": "18.0.1.1.11",
     "category": "Purchases",
     "summary": "Desglose de costos (USD→MXN) en pestaña dedicada, botón Recostear que impacta price_unit (MXN) y generación de facturas de costos.",
     "author": "Systore",

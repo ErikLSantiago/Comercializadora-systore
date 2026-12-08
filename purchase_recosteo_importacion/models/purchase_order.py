@@ -14,17 +14,17 @@ class PurchaseOrder(models.Model):
 
     x_shipping_vendor_id = fields.Many2one(
         "res.partner",
-        string="Proveedor logístico",
+        string="Proveedor logístico sugerido",
         default=lambda self: self.env.company.x_vendor_shipping_id,
         check_company=True,
-        help="Proveedor al que se emitirá la factura agregada de envío para esta orden.",
+        help="Proveedor logístico sugerido desde la configuración de Compras. Puede cambiarse en esta orden antes de generar la factura de envío.",
     )
     x_import_vendor_id = fields.Many2one(
         "res.partner",
-        string="Proveedor de importación",
+        string="Proveedor de importación sugerido",
         default=lambda self: self.env.company.x_vendor_import_id,
         check_company=True,
-        help="Proveedor al que se emitirá la factura agregada de importación para esta orden.",
+        help="Proveedor de importación sugerido desde la configuración de Compras. Puede cambiarse en esta orden antes de generar la factura de importación.",
     )
 
     @api.onchange("company_id")
@@ -213,9 +213,9 @@ class PurchaseOrder(models.Model):
 
         company = self.company_id
         if not self.x_shipping_vendor_id:
-            raise UserError(_("Selecciona el 'Proveedor logístico' en la orden antes de generar la factura de envío."))
+            raise UserError(_("Selecciona el 'Proveedor logístico sugerido' en la orden antes de generar la factura de envío."))
         if not self.x_import_vendor_id:
-            raise UserError(_("Selecciona el 'Proveedor de importación' en la orden antes de generar la factura de importación."))
+            raise UserError(_("Selecciona el 'Proveedor de importación sugerido' en la orden antes de generar la factura de importación."))
         if not company.x_product_shipping_id:
             raise UserError(_("Configura el 'Producto de servicio Envío' en Ajustes antes de generar la factura de envío."))
         if not company.x_product_import_id:

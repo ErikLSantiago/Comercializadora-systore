@@ -6,13 +6,13 @@ class ResCompany(models.Model):
 
     x_vendor_shipping_id = fields.Many2one(
         "res.partner",
-        string="Proveedor logístico",
-        help="Proveedor logístico predeterminado para las nuevas órdenes de compra. Puede cambiarse en cada orden antes de generar las facturas.",
+        string="Proveedor logístico sugerido",
+        help="Proveedor logístico sugerido para las nuevas órdenes de compra. Puede cambiarse en cada orden antes de generar las facturas.",
     )
     x_vendor_import_id = fields.Many2one(
         "res.partner",
-        string="Proveedor de importación",
-        help="Proveedor de importación predeterminado para las nuevas órdenes de compra. Puede cambiarse en cada orden antes de generar las facturas.",
+        string="Proveedor de importación sugerido",
+        help="Proveedor de importación sugerido para las nuevas órdenes de compra. Puede cambiarse en cada orden antes de generar las facturas.",
     )
 
     x_product_shipping_id = fields.Many2one(

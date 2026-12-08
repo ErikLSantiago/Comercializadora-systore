@@ -58,8 +58,8 @@
                 <page string="Desglose costos" name="cost_breakdown">
                     <group col="2">
                         <field name="x_exchange_rate" string="Tipo de cambio (TC)"/>
-                        <field name="x_shipping_vendor_id" string="Proveedor logístico"/>
-                        <field name="x_import_vendor_id" string="Proveedor de importación"/>
+                        <field name="x_shipping_vendor_id" string="Proveedor logístico sugerido"/>
+                        <field name="x_import_vendor_id" string="Proveedor de importación sugerido"/>
                     </group>
                     <div class="text-muted" style="margin-top: 6px;">
                         Captura los costos unitarios en USD. El sistema los convierte a MXN usando el TC y suma la importación (MXN).
