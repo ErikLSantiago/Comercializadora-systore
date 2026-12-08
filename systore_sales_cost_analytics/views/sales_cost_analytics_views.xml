@@ -85,7 +85,22 @@
                 <field name="vendor_id"/>
                 <field name="cost_source" optional="hide"/>
                 <field name="unit_cost_company"/>
-                <field name="total_cost" sum="Costo total"/>
+                <field name="total_cost" sum="Costo mercancía"/>
+                <field name="commission_total" sum="Comisiones"/>
+                <field name="commission_amount" sum="Comisiones base" optional="hide"/>
+                <field name="other_commission_amount" sum="Otras comisiones" optional="hide"/>
+                <field name="killer_commission_amount" sum="Comisión killer" optional="hide"/>
+                <field name="coupon_commission_amount" sum="Comisión cupón" optional="hide"/>
+                <field name="collection_tax_amount" sum="Impuestos / retenciones" optional="hide"/>
+                <field name="collection_shipping_amount" sum="Envío" optional="hide"/>
+                <field name="wholesale_expense_amount" sum="Gasto general de Mayoreo" optional="hide"/>
+                <field name="coupon_amount" sum="Cupones" optional="hide"/>
+                <field name="killer_amount" sum="Killers" optional="hide"/>
+                <field name="collection_expense" sum="Gasto de cobranza"/>
+                <field name="commercial_cost" sum="Costo comercial total"/>
+                <field name="commercial_profit" sum="Utilidad comercial"/>
+                <field name="commercial_margin" widget="percentage"/>
+                <field name="commission_status" optional="hide"/>
                 <field name="unit_sale_price"/>
                 <field name="allocated_sale_amount" sum="Venta total"/>
                 <field name="gross_profit"/>
@@ -112,6 +127,10 @@
                 <field name="sku" type="row"/>
                 <field name="allocated_sale_amount" type="measure"/>
                 <field name="total_cost" type="measure"/>
+                <field name="commission_total" type="measure"/>
+                <field name="collection_expense" type="measure"/>
+                <field name="commercial_cost" type="measure"/>
+                <field name="commercial_profit" type="measure"/>
                 <field name="total_profit" type="measure"/>
                 <field name="matched_quantity" type="measure"/>
             </pivot>
@@ -181,6 +200,23 @@
                             <field name="unit_sale_price"/>
                             <field name="allocated_sale_amount"/>
                             <field name="total_cost"/>
+                            <field name="commission_amount"/>
+                            <field name="other_commission_amount"/>
+                            <field name="killer_commission_amount"/>
+                            <field name="coupon_commission_amount"/>
+                            <field name="collection_tax_amount"/>
+                            <field name="collection_shipping_amount"/>
+                            <field name="wholesale_expense_amount"/>
+                            <field name="coupon_amount"/>
+                            <field name="killer_amount"/>
+                            <field name="collection_expense"/>
+                            <field name="commission_unit"/>
+                            <field name="commission_total"/>
+                            <field name="commercial_unit_cost"/>
+                            <field name="commercial_cost"/>
+                            <field name="commercial_profit"/>
+                            <field name="commercial_margin" widget="percentage"/>
+                            <field name="commission_status"/>
                             <field name="gross_profit"/>
                             <field name="total_profit"/>
                             <field name="gross_margin" widget="percentage"/>

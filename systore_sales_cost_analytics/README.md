@@ -36,7 +36,7 @@ Después de cambios en reglas de negocio, lotes o campos de producto, ejecutar *
 
 ## Versión
 
-18.0.1.4.3
+18.0.1.5.6
 
 ## Costo manual de respaldo
 
@@ -58,3 +58,23 @@ El Reporte consolidado habilita la importación nativa de Odoo únicamente para 
 4. Importar el archivo de vuelta desde el mismo Reporte consolidado.
 
 La importación está protegida: no permite crear líneas analíticas nuevas ni modificar otros campos del reporte. El costo importado usa la misma excepción persistente por Compañía + Producto + Lote que la captura manual.
+
+## Rentabilidad neta del tablero
+
+La versión 18.0.1.5.3 ordena los gastos de cobranza por concepto y calcula el costo neto con costo de mercancía, comisiones, impuestos, envío, otras comisiones y comisiones killers. La utilidad y el margen netos usan el mismo costo. La composición de venta bruta separa esos conceptos y presenta en verde el margen restante después de gastos; killers y cupones permanecen como referencias y no se suman nuevamente al costo.
+
+La versión 18.0.1.5.4 presenta la composición con tarjetas de Venta bruta, Costo mercancía, Gastos de cobranza y Utilidad; una barra apilada con la Utilidad en verde; y una leyenda responsiva con importe y porcentaje por concepto.
+
+La versión 18.0.1.5.5 separa la rentabilidad bruta de la neta: Costo bruto incluye únicamente el costo de venta, mientras Utilidad bruta y Margen bruto se calculan antes de gastos de cobranza. El detalle de Gastos y ajustes se presenta debajo de la gráfica de composición.
+
+La versión 18.0.1.5.6 suma Killer como ingreso adicional en Venta bruta y Venta neta, renombra el resumen de la composición a Comisiones y gastos totales y presenta el segmento Costo en gris.
+
+## Cobranza en Analítica de ventas
+
+La versión 18.0.1.5.1 utiliza `collection_control` 18.0.1.0.42. Actualiza Analítica de ventas con esa versión de Cobranza instalada. La actualización recalcula la cobranza de las líneas analíticas existentes y conserva los costos por lote.
+
+- Marketplace toma la revisión activa de cada línea de venta. Los expedientes históricos inicializados se usan cuando la orden aún carece de revisiones por línea.
+- Mayoreo toma el Gasto general de la orden. Los cobros, pagos y notas de crédito se consultan en su flujo de origen.
+- El reparto usa las piezas facturadas por línea de venta. Los importes que pertenecen a toda la orden se ponderan por el subtotal de cada producto. La fecha de factura determina el tipo de cambio.
+- El costo comercial incluye comisiones, impuestos o retenciones, envío y gasto general de Mayoreo. La venta permanece anclada a los importes de factura. Cupones y killers se muestran como referencia para evitar repetir ajustes incluidos en la factura.
+- El tablero y el reporte consolidado muestran los importes según los filtros y permisos de Analítica. El reporte consolidado incluye la columna Origen de cobranza para revisar el vínculo.
