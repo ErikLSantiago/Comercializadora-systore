@@ -1,7 +1,7 @@
 {
     'name': 'Stock UPC Validation',
-    'version': '18.0.1.12.2',
-    'summary': 'Validate UPC/EAN on stock receipts/picking, capture NS/IMEI, tracking on pack operations, and classify partial pickings.',
+    'version': '18.0.1.12.3',
+    'summary': 'Validate UPC/EAN on stock operations, including product families that share the parent UPC.',
     'author': 'Systore',
     'license': 'LGPL-3',
     'depends': [
@@ -15,6 +15,7 @@
     'data': [
         'security/ir.model.access.csv',
         'data/stock_picking_type_defaults.xml',
+        'views/product_template_views.xml',
         'wizard/stock_receipt_upc_wizard_views.xml',
         'wizard/stock_picking_upc_wizard_views.xml',
         'wizard/stock_pack_tracking_wizard_views.xml',

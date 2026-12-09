@@ -314,14 +314,7 @@ class StockPickingUPCWizardLine(models.TransientModel):
         self.upc_ean = barcode
 
         product = self.product_id.sudo()
-        if product.barcode == barcode:
-            return True
-
-        multi = self.env['product.barcode.multi'].sudo().search([
-            ('name', '=', barcode),
-            ('product_id', '=', product.id),
-        ], limit=1)
-        if multi:
+        if product._systore_matches_upc(barcode):
             return True
 
         other_primary = self.env['product.product'].sudo().search([
