@@ -51,6 +51,12 @@
             <xpath expr="//div[@name='list_price_uom']" position="after">
                 <field name="po_lot_cost_avg" readonly="1"/>
             </xpath>
+            <xpath expr="//label[@for='standard_price']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//div[@name='standard_price_uom']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
             <xpath expr="//page[@name='inventory']" position="after">
                 <page string="Costos por Lote/OC" name="po_lot_cost_report_page">
                     <group>

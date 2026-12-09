@@ -28,6 +28,10 @@ Agrega una pestaña en **Producto** llamada **"Costos por Lote/OC"** que genera 
 - stock_upc_validation
 
 
+## 18.0.1.0.51
+- Oculta el campo nativo **Costo** (`standard_price`) en Información general para mostrar como referencia operativa **Costo promedio lote**.
+
+
 ## 18.0.1.0.50
 - Muestra **Costo promedio lote** en Información general: promedio ponderado de las existencias físicas con lote, en moneda de la compañía.
 - Para productos clasificados como **Abierto (Open Box)** por `stock_upc_validation`, el desglose toma la línea de compra del **Producto padre (Línea/Nuevo)** y calcula el costo operativo con 15% de descuento.
