@@ -29,17 +29,49 @@ class TestProductUPCFamily(TransactionCase):
             'name': '750000000011',
             'product_id': cls.parent.id,
         })
+        cls.env['product.barcode.multi'].create({
+            'name': '750000000012',
+            'product_id': cls.open_box.id,
+        })
 
     def test_child_accepts_own_and_parent_codes(self):
         self.assertTrue(self.open_box._systore_matches_upc('750000000001'))
         self.assertTrue(self.open_box._systore_matches_upc('750000000011'))
         self.assertTrue(self.open_box._systore_matches_upc('750000000002'))
 
-    def test_child_rejects_sibling_exclusive_code(self):
-        self.assertFalse(self.open_box._systore_matches_upc('750000000003'))
+    def test_family_accepts_sibling_primary_and_additional_codes(self):
+        self.assertTrue(self.open_box._systore_matches_upc('750000000003'))
+        self.assertTrue(self.refurbished._systore_matches_upc('750000000012'))
 
-    def test_parent_does_not_accept_child_code(self):
-        self.assertFalse(self.parent._systore_matches_upc('750000000002'))
+    def test_parent_accepts_child_codes(self):
+        self.assertTrue(self.parent._systore_matches_upc('750000000002'))
+        self.assertTrue(self.parent._systore_matches_upc('750000000012'))
+
+    def test_product_search_by_upc_returns_the_whole_family(self):
+        products = self.env['product.product'].search([
+            ('systore_variant_family_barcode_search', '=', '750000000012'),
+        ])
+        self.assertEqual(
+            set(products.ids),
+            set((self.parent | self.open_box | self.refurbished).ids),
+        )
+
+        template_ids = self.env['product.template'].search([
+            ('systore_family_barcode_search', '=', '750000000011'),
+        ]).ids
+        self.assertEqual(
+            set(template_ids),
+            set((self.parent | self.open_box | self.refurbished).product_tmpl_id.ids),
+        )
+
+    def test_name_search_by_upc_returns_the_whole_family(self):
+        product_ids = self.env['product.product']._name_search(
+            '750000000012', operator='=', limit=100
+        )
+        self.assertEqual(
+            set(product_ids),
+            set((self.parent | self.open_box | self.refurbished).ids),
+        )
 
     def test_child_requires_line_parent(self):
         with self.assertRaises(ValidationError):
@@ -67,12 +99,12 @@ class TestProductUPCFamily(TransactionCase):
             ('product_id', '=', self.open_box.id),
         ]))
 
-    def test_picking_accepts_parent_code_for_expected_child(self):
+    def test_picking_accepts_family_additional_code_for_expected_child(self):
         wizard = self.env['stock.picking.upc.wizard'].create({})
         line = self.env['stock.picking.upc.wizard.line'].create({
             'wizard_id': wizard.id,
             'product_id': self.refurbished.id,
-            'upc_ean': self.parent.barcode,
+            'upc_ean': '750000000012',
         })
 
         self.assertTrue(line._validate_scanned_barcode())

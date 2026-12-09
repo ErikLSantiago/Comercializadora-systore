@@ -1,5 +1,11 @@
 # Changelog
 
+## 18.0.1.12.4
+
+- Acepta los UPC/EAN principales y adicionales de todos los productos que comparten la misma familia.
+- Amplía la búsqueda de productos para mostrar toda la familia cuando coincide cualquier UPC/EAN.
+- Retira el campo visual **UPC familiar**; la familia utiliza todos los códigos administrados por `product_multiple_barcodes`.
+
 ## 18.0.1.12.3
 
 - Clasifica productos como Línea/Nuevo, Reacondicionado, Abierto o Activado.

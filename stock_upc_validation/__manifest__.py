@@ -1,7 +1,7 @@
 {
     'name': 'Stock UPC Validation',
-    'version': '18.0.1.12.3',
-    'summary': 'Validate UPC/EAN on stock operations, including product families that share the parent UPC.',
+    'version': '18.0.1.12.4',
+    'summary': 'Validate and search every primary or additional UPC/EAN shared by a product family.',
     'author': 'Systore',
     'license': 'LGPL-3',
     'depends': [

@@ -1,5 +1,6 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import ValidationError
+from odoo.osv import expression
 
 
 PRODUCT_CONDITION_SELECTION = [
@@ -25,28 +26,27 @@ class ProductTemplate(models.Model):
         string='Producto padre (Línea/Nuevo)',
         ondelete='restrict',
         help=(
-            'Producto Línea/Nuevo cuyo UPC/EAN también puede escanearse para este '
-            'producto. El inventario y la trazabilidad permanecen en el producto hijo.'
+            'Producto Línea/Nuevo que agrupa los UPC/EAN principales y adicionales '
+            'aceptados por toda la familia. El inventario y la trazabilidad permanecen '
+            'en el producto esperado.'
         ),
     )
-    systore_family_upc = fields.Char(
-        string='UPC familiar',
-        compute='_compute_systore_family_upc',
-        help='UPC principal aceptado desde el producto padre Línea/Nuevo.',
+    systore_family_barcode_search = fields.Char(
+        string='Buscar UPC de familia',
+        compute='_compute_systore_family_barcode_search',
+        search='_search_systore_family_barcode',
     )
 
-    @api.depends(
-        'barcode',
-        'systore_product_condition',
-        'systore_parent_product_id',
-        'systore_parent_product_id.barcode',
-    )
-    def _compute_systore_family_upc(self):
+    def _compute_systore_family_barcode_search(self):
         for template in self:
-            if template.systore_product_condition == 'line':
-                template.systore_family_upc = template.barcode or False
-            else:
-                template.systore_family_upc = template.systore_parent_product_id.barcode or False
+            template.systore_family_barcode_search = False
+
+    @api.model
+    def _search_systore_family_barcode(self, operator, value):
+        product_ids = self.env['product.product']._systore_family_product_ids_from_barcode(
+            operator, value
+        )
+        return [('product_variant_ids', 'in', product_ids)]
 
     @api.onchange('systore_product_condition')
     def _onchange_systore_product_condition(self):
@@ -93,16 +93,43 @@ class ProductTemplate(models.Model):
 class ProductProduct(models.Model):
     _inherit = 'product.product'
 
+    systore_variant_family_barcode_search = fields.Char(
+        string='Buscar UPC de familia',
+        compute='_compute_systore_variant_family_barcode_search',
+        search='_search_systore_variant_family_barcode',
+    )
+
+    def _compute_systore_variant_family_barcode_search(self):
+        for product in self:
+            product.systore_variant_family_barcode_search = False
+
+    def _systore_upc_family_products(self):
+        """Return every product related through the same Línea/New root."""
+        family_products = self.env['product.product']
+        roots = self.env['product.product']
+        for product in self:
+            root = (
+                product.systore_parent_product_id
+                if product.systore_product_condition != 'line'
+                and product.systore_parent_product_id
+                else product
+            )
+            roots |= root
+
+        if roots:
+            family_products |= roots
+            family_products |= self.search([
+                ('systore_parent_product_id', 'in', roots.ids),
+            ])
+        return family_products
+
     def _systore_upc_candidate_products(self):
-        """Products whose codes are valid for the expected stock product."""
+        """Products whose primary or additional codes are valid for this product."""
         self.ensure_one()
-        candidates = self
-        if self.systore_product_condition != 'line' and self.systore_parent_product_id:
-            candidates |= self.systore_parent_product_id
-        return candidates
+        return self._systore_upc_family_products()
 
     def _systore_matches_upc(self, barcode):
-        """Accept this product's codes and, for children, its exact parent's codes."""
+        """Accept primary and additional codes from every product in the family."""
         self.ensure_one()
         barcode = (barcode or '').strip()
         if not barcode:
@@ -116,3 +143,41 @@ class ProductProduct(models.Model):
             ('name', '=', barcode),
             ('product_id', 'in', candidates.ids),
         ]))
+
+    @api.model
+    def _systore_family_product_ids_from_barcode(self, operator, value):
+        supported_operators = {'=', '=like', '=ilike', 'like', 'ilike'}
+        if not value or operator not in supported_operators:
+            return []
+
+        matched_products = self.sudo().search([
+            '|',
+            ('barcode', operator, value),
+            ('barcode_ids.name', operator, value),
+        ])
+        return matched_products._systore_upc_family_products().ids
+
+    @api.model
+    def _search_systore_variant_family_barcode(self, operator, value):
+        return [
+            ('id', 'in', self._systore_family_product_ids_from_barcode(operator, value)),
+        ]
+
+    @api.model
+    def _name_search(self, name, args=None, operator='ilike', limit=100, order=None):
+        args = args or []
+        domain = []
+        if name:
+            domain = [
+                '|', '|', '|', '|',
+                ('name', operator, name),
+                ('default_code', operator, name),
+                ('barcode', operator, name),
+                ('barcode_ids', operator, name),
+                ('systore_variant_family_barcode_search', operator, name),
+            ]
+        return self._search(
+            expression.AND([domain, args]),
+            limit=limit,
+            order=order,
+        )
