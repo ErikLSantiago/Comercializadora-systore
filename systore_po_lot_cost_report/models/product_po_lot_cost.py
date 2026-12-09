@@ -125,15 +125,6 @@ class ProductTemplate(models.Model):
         readonly=True,
     )
 
-    systore_is_open_box = fields.Boolean(
-        string="¿Es open box?",
-        help="Cuando está activo, el reporte toma el costo desde el SKU origen y aplica el descuento operativo de Open Box.",
-    )
-    systore_open_box_origin_sku = fields.Char(
-        string="SKU Origen",
-        help="SKU del producto original usado para localizar la línea de Orden de Compra y calcular el costo del Open Box.",
-    )
-
     po_lot_cost_wh_summary_ids = fields.One2many(
         'product.po.lot.cost.wh.summary',
         'product_tmpl_id',
@@ -160,22 +151,45 @@ class ProductTemplate(models.Model):
         store=False,
         currency_field="company_currency_id",
     )
+    po_lot_cost_avg = fields.Monetary(
+        string="Costo promedio lote",
+        compute="_compute_po_lot_cost_totals",
+        store=False,
+        currency_field="company_currency_id",
+        help="Costo promedio ponderado por las existencias físicas con lote, expresado en la moneda de la compañía.",
+    )
 
-    @api.depends("po_lot_cost_line_ids.qty_available", "po_lot_cost_line_ids.price_unit", "po_lot_cost_line_ids.currency_id")
+    @api.depends(
+        "po_lot_cost_line_ids.qty_available",
+        "po_lot_cost_line_ids.price_unit",
+        "po_lot_cost_line_ids.currency_id",
+        "po_lot_cost_line_ids.lot_id",
+        "po_lot_cost_line_ids.is_transit",
+    )
     def _compute_po_lot_cost_totals(self):
-        company_currency = self.env.company.currency_id
         today = fields.Date.today()
         for tmpl in self:
+            company = tmpl.company_id or self.env.company
+            company_currency = company.currency_id
             qty_total = 0.0
             value_total_company = 0.0
+            lot_qty_total = 0.0
+            lot_value_total_company = 0.0
             for line in tmpl.po_lot_cost_line_ids:
-                qty_total += line.qty_available or 0.0
-                amount = (line.qty_available or 0.0) * (line.price_unit or 0.0)
+                qty = line.qty_available or 0.0
+                qty_total += qty
+                amount = qty * (line.price_unit or 0.0)
                 if line.currency_id and line.currency_id != company_currency:
-                    amount = line.currency_id._convert(amount, company_currency, tmpl.company_id, today)
+                    amount = line.currency_id._convert(amount, company_currency, company, today)
                 value_total_company += amount
+                if line.lot_id and not line.is_transit and qty > 0.0:
+                    lot_qty_total += qty
+                    lot_value_total_company += amount
             tmpl.po_lot_cost_qty_total = qty_total
             tmpl.po_lot_cost_value_total = value_total_company
+            tmpl.po_lot_cost_avg = (
+                lot_value_total_company / lot_qty_total if lot_qty_total else 0.0
+            )
 
     def _get_warehouse_from_location(self, location, company, Warehouse=None, cache=None):
         """Return stock.warehouse for a given stock.location.
@@ -220,25 +234,19 @@ class ProductTemplate(models.Model):
     def _systore_get_open_box_origin_product(self):
         """Return the origin product used to cost Open Box items.
 
-        Open Box SKUs do not appear in purchase orders. When the product is
-        marked as Open Box, we use SKU Origen to find the original product in
-        purchase.order.line and then apply a 15% discount to that purchase cost.
+        ``stock_upc_validation`` keeps the Línea/Nuevo SKU in
+        ``systore_parent_product_id``. Open Box products use that exact parent in
+        purchase.order.line and apply a 15% discount to its purchase cost.
         """
         self.ensure_one()
-        if not self.systore_is_open_box:
+        if self.systore_product_condition != 'open_box':
             return False
-        origin_sku = (self.systore_open_box_origin_sku or '').strip()
-        if not origin_sku:
-            return False
-        return self.env['product.product'].sudo().with_context(active_test=False).search([
-            ('default_code', '=', origin_sku),
-            ('company_id', 'in', [self.company_id.id if self.company_id else self.env.company.id, False]),
-        ], limit=1)
+        return self.systore_parent_product_id.sudo().with_context(active_test=False)
 
     def _systore_apply_open_box_cost_rule(self, price_unit):
         """Open Box operational cost rule: origin purchase cost less 15%."""
         self.ensure_one()
-        if self.systore_is_open_box:
+        if self.systore_product_condition == 'open_box':
             return (price_unit or 0.0) * 0.85
         return price_unit or 0.0
 
@@ -248,7 +256,7 @@ class ProductTemplate(models.Model):
         The current warehouse is intentionally ignored: once the merchandise enters
         an internal location, later internal transfers must not reset its age.
 
-        For Open Box, ``product`` is the configured origin SKU and the lookup is done
+        For Open Box, ``product`` is the Línea/Nuevo parent SKU and the lookup is done
         by lot *name*, not lot record id. This lets an Open Box lot keep the age of the
         original purchased SKU even when the transformation creates another stock.lot
         record for the new product.
@@ -558,7 +566,8 @@ class ProductTemplate(models.Model):
                 purchase_order = PO.search([("name", "=", lot.name), ("company_id", "=", company.id)], limit=1)
 
                 if purchase_order:
-                    cost_lookup_product = open_box_origin_product if self.systore_is_open_box and open_box_origin_product else product
+                    is_open_box = self.systore_product_condition == 'open_box'
+                    cost_lookup_product = open_box_origin_product if is_open_box and open_box_origin_product else product
                     po_line = POLine.search([
                         ("order_id", "=", purchase_order.id),
                         ("product_id", "=", cost_lookup_product.id),
@@ -570,22 +579,22 @@ class ProductTemplate(models.Model):
                         vendor = purchase_order.partner_id
                         date_order = purchase_order.date_order
                         notes = []
-                        if self.systore_is_open_box:
+                        if is_open_box:
                             if open_box_origin_product:
-                                notes.append(_("Open Box: costo tomado del SKU origen %s menos 15%%") % (open_box_origin_product.default_code or open_box_origin_product.display_name,))
+                                notes.append(_("Open Box: costo tomado del SKU padre %s menos 15%%") % (open_box_origin_product.default_code or open_box_origin_product.display_name,))
                             else:
-                                notes.append(_("Open Box: falta configurar SKU Origen válido"))
+                                notes.append(_("Open Box: falta configurar el Producto padre Línea/Nuevo"))
                         if po_line.product_uom and po_line.product_uom != product.uom_id:
                             notes.append(_("UdM OC: %s, UdM producto: %s (revisar conversión)") % (
                                 po_line.product_uom.display_name, product.uom_id.display_name
                             ))
                         note = ". ".join(notes) if notes else False
                     else:
-                        if self.systore_is_open_box:
+                        if is_open_box:
                             if open_box_origin_product:
-                                note = _("Open Box: no se encontró línea de OC para el SKU origen %s en %s") % (open_box_origin_product.default_code or open_box_origin_product.display_name, purchase_order.name)
+                                note = _("Open Box: no se encontró línea de OC para el SKU padre %s en %s") % (open_box_origin_product.default_code or open_box_origin_product.display_name, purchase_order.name)
                             else:
-                                note = _("Open Box: falta configurar SKU Origen válido")
+                                note = _("Open Box: falta configurar el Producto padre Línea/Nuevo")
                         else:
                             note = _("No se encontró línea de OC para este producto en %s") % (purchase_order.name,)
                 else:
@@ -594,7 +603,7 @@ class ProductTemplate(models.Model):
                 note = _("Sin lote: no se puede ligar a OC (por estándar: lote=PO)")
 
             if lot and lot.name:
-                entry_lookup_product = open_box_origin_product if self.systore_is_open_box and open_box_origin_product else product
+                entry_lookup_product = open_box_origin_product if self.systore_product_condition == 'open_box' and open_box_origin_product else product
                 cache_key = (
                     lot.name,
                     entry_lookup_product.id if entry_lookup_product else False,
@@ -814,7 +823,13 @@ class PurchaseOrder(models.Model):
         The report is stored on product.template, so after confirming a PO we
         rebuild the related product lines to immediately show the new tránsito.
         """
-        templates = self.mapped('order_line.product_id.product_tmpl_id')
+        products = self.mapped('order_line.product_id')
+        templates = products.mapped('product_tmpl_id')
+        if products:
+            templates |= self.env['product.template'].sudo().search([
+                ('systore_product_condition', '=', 'open_box'),
+                ('systore_parent_product_id', 'in', products.ids),
+            ])
         if templates:
             templates.sudo()._systore_refresh_po_lot_cost_no_reload()
 
@@ -831,9 +846,8 @@ class PurchaseOrderLine(models.Model):
     def create(self, vals_list):
         lines = super().create(vals_list)
         confirmed_lines = lines.filtered(lambda l: l.order_id.state in ('purchase', 'done'))
-        templates = confirmed_lines.mapped('product_id.product_tmpl_id')
-        if templates:
-            templates.sudo()._systore_refresh_po_lot_cost_no_reload()
+        if confirmed_lines:
+            confirmed_lines.mapped('order_id')._systore_refresh_po_lot_cost_products()
         return lines
 
     def write(self, vals):
@@ -843,6 +857,12 @@ class PurchaseOrderLine(models.Model):
         if fields_that_affect_report.intersection(vals):
             lines = self.filtered(lambda l: l.order_id.state in ('purchase', 'done'))
             templates = old_templates | lines.mapped('product_id.product_tmpl_id')
+            products = old_templates.mapped('product_variant_ids') | lines.mapped('product_id')
+            if products:
+                templates |= self.env['product.template'].sudo().search([
+                    ('systore_product_condition', '=', 'open_box'),
+                    ('systore_parent_product_id', 'in', products.ids),
+                ])
             if templates:
                 templates.sudo()._systore_refresh_po_lot_cost_no_reload()
         return res

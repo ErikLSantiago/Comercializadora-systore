@@ -25,11 +25,13 @@ Agrega una pestaña en **Producto** llamada **"Costos por Lote/OC"** que genera 
 - product
 - stock
 - purchase
+- stock_upc_validation
 
 
-## 18.0.1.0.47
-- Agrega configuración Open Box en producto: ¿Es open box? y SKU Origen.
-- Para productos Open Box, el desglose por lote/OC toma la línea de compra del SKU origen y calcula el costo operativo con 15% de descuento.
+## 18.0.1.0.50
+- Muestra **Costo promedio lote** en Información general: promedio ponderado de las existencias físicas con lote, en moneda de la compañía.
+- Para productos clasificados como **Abierto (Open Box)** por `stock_upc_validation`, el desglose toma la línea de compra del **Producto padre (Línea/Nuevo)** y calcula el costo operativo con 15% de descuento.
+- Los cambios de costo de una OC del SKU padre refrescan también los productos Open Box relacionados.
 
 
 ## 18.0.1.0.48
@@ -49,3 +51,8 @@ Agrega una pestaña en **Producto** llamada **"Costos por Lote/OC"** que genera 
 - Entradas parciales adicionales no reinician el contador. Si el lote sale completamente y vuelve a entrar, el contador comienza de nuevo.
 - Las transferencias que tocan ubicaciones internas refrescan automáticamente el reporte.
 - **Días en inventario** permanece independiente y continúa contando desde la primera recepción Proveedor → Interno.
+
+
+## 18.0.1.0.47
+- Agrega configuración Open Box en producto: ¿Es open box? y SKU Origen.
+- Para productos Open Box, el desglose por lote/OC toma la línea de compra del SKU origen y calcula el costo operativo con 15% de descuento.
