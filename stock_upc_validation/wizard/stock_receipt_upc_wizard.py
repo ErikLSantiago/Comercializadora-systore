@@ -183,6 +183,9 @@ class StockReceiptUPCWizardLine(models.TransientModel):
             raise ValidationError(_('Debe capturar un UPC/EAN para %s.') % self.product_id.display_name)
         self.upc_ean = barcode
 
+        if self.product_id.sudo()._systore_matches_upc(barcode):
+            return True
+
         Product = self.env['product.product'].sudo()
         Multi = self.env['product.barcode.multi'].sudo()
 
