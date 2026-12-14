@@ -27,6 +27,8 @@ export class SystoreSalesCostDashboard extends Component {
                 month: "",
                 date_from: "",
                 date_to: "",
+                creation_date_from: "",
+                creation_date_to: "",
                 order_search: "",
                 sale_state: [],
                 sales_channel: [],
@@ -54,6 +56,8 @@ export class SystoreSalesCostDashboard extends Component {
                 this.state.data = data;
                 this.state.filters.date_from = data.applied_filters.date_from;
                 this.state.filters.date_to = data.applied_filters.date_to;
+                this.state.filters.creation_date_from = data.applied_filters.creation_date_from || "";
+                this.state.filters.creation_date_to = data.applied_filters.creation_date_to || "";
                 this.syncMonthFromDates();
             }
         } finally {
@@ -204,6 +208,8 @@ export class SystoreSalesCostDashboard extends Component {
         this.state.orderSearch = "";
         Object.assign(this.state.filters, {
             order_search: "",
+            creation_date_from: "",
+            creation_date_to: "",
             sale_state: [],
             sales_channel: [],
             account_id: [],
@@ -338,6 +344,8 @@ export class SystoreSalesCostDashboard extends Component {
         if (applied?.company_id) domain.push(["company_id", "=", applied.company_id]);
         if (f.date_from) domain.push(["invoice_date", ">=", f.date_from]);
         if (f.date_to) domain.push(["invoice_date", "<=", f.date_to]);
+        if (f.creation_date_from) domain.push(["sale_order_creation_date", ">=", `${f.creation_date_from} 00:00:00`]);
+        if (f.creation_date_to) domain.push(["sale_order_creation_date", "<=", `${f.creation_date_to} 23:59:59`]);
         if (f.sale_state?.length) domain.push(["sale_state", "in", f.sale_state]);
         if (f.sales_channel?.length) domain.push(["sales_channel", "in", f.sales_channel]);
         if (f.product_condition?.length) domain.push(["product_condition", "in", f.product_condition]);

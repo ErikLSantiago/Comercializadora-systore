@@ -36,7 +36,7 @@ Después de cambios en reglas de negocio, lotes o campos de producto, ejecutar *
 
 ## Versión
 
-18.0.1.5.8
+18.0.1.5.9
 
 ## Costo manual de respaldo
 
@@ -72,6 +72,8 @@ La versión 18.0.1.5.6 suma Killer como ingreso adicional en Venta bruta y Venta
 La versión 18.0.1.5.7 agrega la franja Venta antes de comisiones con venta después de devoluciones, costo neto de mercancía, utilidad y margen previos a comisiones y gastos. Las gráficas de pastel permiten desplegar dentro de cada gráfica los conceptos agrupados en Otros y abrir el reporte filtrado de cada elemento.
 
 La versión 18.0.1.5.8 unifica la presentación de las tarjetas de resumen: Venta bruta, Venta antes de comisiones y Venta neta utilizan la misma cuadrícula, dimensiones, espaciado y estilo visual, sin alterar sus cálculos.
+
+La versión 18.0.1.5.9 diferencia la fecha de despacho de la fecha de creación del pedido de venta. El tablero permite combinar ambos rangos y el reporte consolidado incorpora la fecha de creación como columna, filtro y agrupación mensual.
 
 ## Cobranza en Analítica de ventas
 
