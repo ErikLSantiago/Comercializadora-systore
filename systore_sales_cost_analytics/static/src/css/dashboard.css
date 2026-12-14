@@ -162,23 +162,6 @@
     .o_systore_composition_legend { grid-template-columns: 1fr; }
 }
 
-.o_systore_kpi_segment {
-    margin: 18px 0;
-    padding: 16px;
-    border: 1px solid #d8dee8;
-    border-radius: 12px;
-    background: #f8fafc;
-}
-.o_systore_kpi_segment_title {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-}
-.o_systore_kpi_segment_title h2 { margin: 0; font-size: 17px; color: #172033; }
-.o_systore_kpi_segment_title span { color: #667085; font-size: 12px; text-align: right; }
-.o_systore_kpi_segment .o_systore_kpis { margin: 0; }
 .o_systore_pie_legend_row.is-other { cursor: default; }
 .o_systore_pie_details_button { display: inline-block; padding: 2px 0; font-size: 11px; text-decoration: none; }
 .o_systore_pie_details {
@@ -205,7 +188,5 @@
 .o_systore_pie_detail_row small,
 .o_systore_pie_detail_row > span { font-size: 10px; color: #667085; }
 @media (max-width: 700px) {
-    .o_systore_kpi_segment_title { display: block; }
-    .o_systore_kpi_segment_title span { display: block; margin-top: 4px; text-align: left; }
     .o_systore_pie_detail_row { grid-template-columns: 1fr; gap: 2px; }
 }

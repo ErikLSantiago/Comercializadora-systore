@@ -135,24 +135,18 @@
                     </div>
                 </div>
 
-                <div class="o_systore_kpi_segment">
-                    <div class="o_systore_kpi_segment_title">
-                        <h2>Venta antes de comisiones</h2>
-                        <span>Venta y rentabilidad después de devoluciones, antes de comisiones y gastos</span>
+                <div class="o_systore_kpis">
+                    <div class="o_systore_kpi is-sale" t-on-click="() => this.openReport([])">
+                        <span>Venta antes de comisiones</span><strong t-esc="money(state.data.kpis.sales_before_commissions)"/><small>Venta bruta − devoluciones</small>
                     </div>
-                    <div class="o_systore_kpis">
-                        <div class="o_systore_kpi is-sale" t-on-click="() => this.openReport([])">
-                            <span>Venta antes de comisiones</span><strong t-esc="money(state.data.kpis.sales_before_commissions)"/><small>Venta bruta − devoluciones</small>
-                        </div>
-                        <div class="o_systore_kpi">
-                            <span>Costo de venta</span><strong t-esc="money(state.data.kpis.cost_before_commissions)"/><small>Costo de mercancía − costo devuelto</small>
-                        </div>
-                        <div class="o_systore_kpi">
-                            <span>Utilidad antes de comisiones</span><strong t-esc="money(state.data.kpis.profit_before_commissions)"/><small>Venta antes de comisiones − costo de venta</small>
-                        </div>
-                        <div class="o_systore_kpi">
-                            <span>Margen neto antes de comisiones</span><strong t-esc="percent(state.data.kpis.margin_before_commissions)"/><small>Utilidad antes de comisiones ÷ venta</small>
-                        </div>
+                    <div class="o_systore_kpi">
+                        <span>Costo de venta</span><strong t-esc="money(state.data.kpis.cost_before_commissions)"/><small>Costo de mercancía − costo devuelto</small>
+                    </div>
+                    <div class="o_systore_kpi">
+                        <span>Utilidad antes de comisiones</span><strong t-esc="money(state.data.kpis.profit_before_commissions)"/><small>Venta antes de comisiones − costo de venta</small>
+                    </div>
+                    <div class="o_systore_kpi">
+                        <span>Margen neto antes de comisiones</span><strong t-esc="percent(state.data.kpis.margin_before_commissions)"/><small>Utilidad antes de comisiones ÷ venta</small>
                     </div>
                 </div>
 

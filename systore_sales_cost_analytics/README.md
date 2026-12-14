@@ -36,7 +36,7 @@ Después de cambios en reglas de negocio, lotes o campos de producto, ejecutar *
 
 ## Versión
 
-18.0.1.5.7
+18.0.1.5.8
 
 ## Costo manual de respaldo
 
@@ -70,6 +70,8 @@ La versión 18.0.1.5.5 separa la rentabilidad bruta de la neta: Costo bruto incl
 La versión 18.0.1.5.6 suma Killer como ingreso adicional en Venta bruta y Venta neta, renombra el resumen de la composición a Comisiones y gastos totales y presenta el segmento Costo en gris.
 
 La versión 18.0.1.5.7 agrega la franja Venta antes de comisiones con venta después de devoluciones, costo neto de mercancía, utilidad y margen previos a comisiones y gastos. Las gráficas de pastel permiten desplegar dentro de cada gráfica los conceptos agrupados en Otros y abrir el reporte filtrado de cada elemento.
+
+La versión 18.0.1.5.8 unifica la presentación de las tarjetas de resumen: Venta bruta, Venta antes de comisiones y Venta neta utilizan la misma cuadrícula, dimensiones, espaciado y estilo visual, sin alterar sus cálculos.
 
 ## Cobranza en Analítica de ventas
 
