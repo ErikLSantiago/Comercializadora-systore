@@ -996,6 +996,9 @@ class SystoreSalesCostLine(models.Model):
         gross_profit = metrics['gross_sales'] - metrics['merchandise_sale_cost']
         gross_margin = gross_profit / metrics['gross_sales'] if metrics['gross_sales'] else 0.0
         net_sales = metrics['gross_sales'] - metrics['returns']
+        merchandise_net_cost = metrics['merchandise_sale_cost'] - metrics['return_cost']
+        profit_before_commissions = net_sales - merchandise_net_cost
+        margin_before_commissions = profit_before_commissions / net_sales if net_sales else 0.0
         net_cost = metrics['sale_cost'] - metrics['return_cost']
         net_profit = net_sales - net_cost
         net_margin = net_profit / net_sales if net_sales else 0.0
@@ -1073,6 +1076,10 @@ class SystoreSalesCostLine(models.Model):
                 'gross_profit': gross_profit,
                 'gross_margin': gross_margin,
                 'net_sales': net_sales,
+                'sales_before_commissions': net_sales,
+                'cost_before_commissions': merchandise_net_cost,
+                'profit_before_commissions': profit_before_commissions,
+                'margin_before_commissions': margin_before_commissions,
                 'net_cost': net_cost,
                 'net_profit': net_profit,
                 'net_margin': net_margin,
@@ -1157,6 +1164,18 @@ class SystoreSalesCostLine(models.Model):
         if remainder:
             other_value = sum(row.get(value_field, 0.0) for row in remainder)
             other_pieces = sum((row.get('return_pieces', 0.0) if value_field == 'returns' else (row.get('sale_pieces', 0.0) if value_field == 'sales' else row.get('gross_pieces', 0.0))) for row in remainder)
+            details = []
+            for row in remainder:
+                value = row.get(value_field, 0.0)
+                details.append({
+                    'key': row.get('key'),
+                    'label': row.get('label') or 'Sin dato',
+                    'value': value,
+                    'share': value / total,
+                    'other_share': value / other_value if other_value else 0.0,
+                    'pieces': (row.get('return_pieces', 0.0) if value_field == 'returns' else (row.get('sale_pieces', 0.0) if value_field == 'sales' else row.get('gross_pieces', 0.0))),
+                    'domain': row.get('domain', []),
+                })
             result.append({
                 'key': '__other__',
                 'label': 'Otros',
@@ -1164,6 +1183,7 @@ class SystoreSalesCostLine(models.Model):
                 'share': other_value / total,
                 'pieces': other_pieces,
                 'domain': [],
+                'details': details,
             })
         return result
 

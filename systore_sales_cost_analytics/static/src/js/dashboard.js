@@ -17,6 +17,7 @@ export class SystoreSalesCostDashboard extends Component {
             productSearch: "",
             orderSearch: "",
             pieMetrics: { channels: "sales", customers: "sales", contacts: "sales", products: "sales", vendors: "sales", categories: "sales", conditions: "sales" },
+            pieDetails: {},
             data: {
                 currency: "MXN",
                 filters: {sales_channels: [], accounts: [], partners: [], products: [], vendors: [], salespersons: []},
@@ -358,6 +359,15 @@ export class SystoreSalesCostDashboard extends Component {
 
     setPieMetric(dimension, metric) {
         this.state.pieMetrics[dimension] = metric;
+        this.state.pieDetails[dimension] = false;
+    }
+
+    togglePieDetails(dimension) {
+        this.state.pieDetails[dimension] = !this.state.pieDetails[dimension];
+    }
+
+    pieDetailsVisible(dimension) {
+        return Boolean(this.state.pieDetails[dimension]);
     }
 
     pieRows(dimension) {

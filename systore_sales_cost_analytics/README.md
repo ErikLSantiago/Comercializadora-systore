@@ -36,7 +36,7 @@ Después de cambios en reglas de negocio, lotes o campos de producto, ejecutar *
 
 ## Versión
 
-18.0.1.5.6
+18.0.1.5.7
 
 ## Costo manual de respaldo
 
@@ -68,6 +68,8 @@ La versión 18.0.1.5.4 presenta la composición con tarjetas de Venta bruta, Cos
 La versión 18.0.1.5.5 separa la rentabilidad bruta de la neta: Costo bruto incluye únicamente el costo de venta, mientras Utilidad bruta y Margen bruto se calculan antes de gastos de cobranza. El detalle de Gastos y ajustes se presenta debajo de la gráfica de composición.
 
 La versión 18.0.1.5.6 suma Killer como ingreso adicional en Venta bruta y Venta neta, renombra el resumen de la composición a Comisiones y gastos totales y presenta el segmento Costo en gris.
+
+La versión 18.0.1.5.7 agrega la franja Venta antes de comisiones con venta después de devoluciones, costo neto de mercancía, utilidad y margen previos a comisiones y gastos. Las gráficas de pastel permiten desplegar dentro de cada gráfica los conceptos agrupados en Otros y abrir el reporte filtrado de cada elemento.
 
 ## Cobranza en Analítica de ventas
 
