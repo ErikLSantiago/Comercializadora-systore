@@ -1,6 +1,10 @@
 from odoo import Command, api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 
+PAYMENT_JOURNALS = ("bank", "cash", "credit")
+ENTRY_JOURNALS = ("general", "sale", "purchase")
+COLLECTION_JOURNALS = PAYMENT_JOURNALS + ENTRY_JOURNALS
+
 
 class SystoreCollection(models.Model):
     _name = "systore.collection"
@@ -17,7 +21,7 @@ class SystoreCollection(models.Model):
     )
     journal_id = fields.Many2one(
         "account.journal", string="Diario de cobros", required=True, check_company=True,
-        domain="[('company_id', '=', company_id), ('type', 'in', ['bank','cash','credit','sale','purchase'])]",
+        domain=f"[('company_id', '=', company_id), ('type', 'in', {list(COLLECTION_JOURNALS)})]",
     )
     account_id = fields.Many2one(
         "account.account", string="Cuenta de fondos", required=True, check_company=True,
@@ -35,11 +39,11 @@ class SystoreCollection(models.Model):
             journal = config.journal_id
             account = config.account_id
             if (not journal.active or journal.company_id != config.company_id
-                    or journal.type not in ("bank", "cash", "credit", "sale", "purchase")):
+                    or journal.type not in COLLECTION_JOURNALS):
                 raise ValidationError(_("Seleccione un diario de cobros activo de la compañía."))
             if account.deprecated or account.account_type not in ("asset_cash", "asset_current"):
                 raise ValidationError(_("Seleccione una cuenta vigente de banco, efectivo o activo circulante."))
-            if journal.type not in ("sale", "purchase") and not config._manual_method():
+            if journal.type in PAYMENT_JOURNALS and not config._manual_method():
                 raise ValidationError(_("El diario debe estar activo y tener habilitado el cobro manual."))
 
     def _manual_method(self):
@@ -151,7 +155,7 @@ class AccountMove(models.Model):
             raise UserError(_("El cobro requiere una única cuenta por cobrar y un único cliente."))
         self.systore_collection_id = config
         reference = " - ".join(filter(None, [self.invoice_origin, self.name]))
-        if journal.type in ("sale", "purchase"):
+        if journal.type in ENTRY_JOURNALS:
             self._systore_collect_by_entry(lines, config, reference)
             return
         payment = self.env["account.payment"].create({

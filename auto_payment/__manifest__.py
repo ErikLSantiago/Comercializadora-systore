@@ -1,6 +1,6 @@
 {
     "name": "auto_payment",
-    "version": "18.0.1.1.0",
+    "version": "18.0.1.1.1",
     "summary": "Registra y concilia el saldo de facturas de clientes al publicarlas",
     "category": "Accounting/Accounting",
     "license": "LGPL-3",

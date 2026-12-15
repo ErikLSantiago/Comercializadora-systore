@@ -19,10 +19,11 @@ para instalaciones con Ventas y Contabilidad. No migra datos del módulo origina
    aplicado previamente, el pago carga $1,160 a fondos y abona $1,160 a clientes.
    El saldo queda en cero. No se calculan comisiones ni se generan descuentos.
 
-## Tipos de diario desde 18.0.1.1.0
+## Tipos de diario desde 18.0.1.1.1
 
 - Banco, efectivo y tarjeta requieren un método de cobro manual y crean un pago estándar.
-- Ventas y Compras generan un asiento contable directo conciliado con la factura.
+- Varios (operaciones varias), Ventas y Compras generan un asiento contable directo
+  conciliado con la factura. No requieren un método de cobro manual.
   Puede abrirlo desde «Asiento de cobro». Consume numeración del diario elegido.
   Se recomienda un diario separado si se desea conservar la numeración de facturas.
   No aparece en la lista de pagos ni dispara procesos que dependan de account.payment.

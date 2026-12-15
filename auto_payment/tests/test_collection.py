@@ -55,8 +55,8 @@ class TestCollection(AccountTestInvoicingCommon):
         self.config.account_id = self.bank.default_account_id
         self.assertEqual(payment.outstanding_account_id, self.funds)
 
-    def test_commercial_journals(self):
-        for kind in ("sale", "purchase"):
+    def test_direct_entry_journals(self):
+        for kind in ("general", "sale", "purchase"):
             with self.subTest(journal_type=kind):
                 journal = self.env["account.journal"].search([
                     ("company_id", "=", self.env.company.id), ("type", "=", kind),

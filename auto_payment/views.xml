@@ -23,7 +23,7 @@
                         <field name="company_id"/>
                         <field name="journal_id" options="{'no_create': True}"/>
                         <div colspan="2" class="text-muted">
-                            Ventas y Compras generan un asiento conciliado que consume un número
+                            Varios (operaciones varias), Ventas y Compras generan un asiento conciliado que consume un número
                             del diario elegido. Banco, efectivo y tarjeta generan un pago estándar.
                         </div>
                         <field name="account_id" options="{'no_create': True}"/>
