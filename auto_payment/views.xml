@@ -22,6 +22,10 @@
                         <field name="name"/>
                         <field name="company_id"/>
                         <field name="journal_id" options="{'no_create': True}"/>
+                        <div colspan="2" class="text-muted">
+                            Ventas y Compras generan un asiento conciliado que consume un número
+                            del diario elegido. Banco, efectivo y tarjeta generan un pago estándar.
+                        </div>
                         <field name="account_id" options="{'no_create': True}"/>
                         <field name="active"/>
                     </group>
@@ -67,6 +71,7 @@
                        options="{'no_create': True, 'no_open': True}"/>
                 <field name="systore_customer_rule_id" options="{'no_open': True}"
                        invisible="not systore_customer_rule_id or systore_collection_id or systore_skip_collection"/>
+                <field name="systore_entry_id" invisible="not systore_entry_id"/>
             </xpath>
         </field>
     </record>

@@ -1,4 +1,4 @@
-from odoo import api, fields, models, _
+from odoo import Command, api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 
 
@@ -17,7 +17,7 @@ class SystoreCollection(models.Model):
     )
     journal_id = fields.Many2one(
         "account.journal", string="Diario de cobros", required=True, check_company=True,
-        domain="[('company_id', '=', company_id), ('type', 'in', ['bank','cash','credit'])]",
+        domain="[('company_id', '=', company_id), ('type', 'in', ['bank','cash','credit','sale','purchase'])]",
     )
     account_id = fields.Many2one(
         "account.account", string="Cuenta de fondos", required=True, check_company=True,
@@ -34,11 +34,12 @@ class SystoreCollection(models.Model):
         for config in self:
             journal = config.journal_id
             account = config.account_id
-            if journal.company_id != config.company_id or journal.type not in ("bank", "cash", "credit"):
-                raise ValidationError(_("Seleccione un diario de cobros de la compañía."))
+            if (not journal.active or journal.company_id != config.company_id
+                    or journal.type not in ("bank", "cash", "credit", "sale", "purchase")):
+                raise ValidationError(_("Seleccione un diario de cobros activo de la compañía."))
             if account.deprecated or account.account_type not in ("asset_cash", "asset_current"):
                 raise ValidationError(_("Seleccione una cuenta vigente de banco, efectivo o activo circulante."))
-            if not journal.active or not config._manual_method():
+            if journal.type not in ("sale", "purchase") and not config._manual_method():
                 raise ValidationError(_("El diario debe estar activo y tener habilitado el cobro manual."))
 
     def _manual_method(self):
@@ -93,6 +94,10 @@ class AccountMove(models.Model):
 
     systore_collection_id = collection_field()
     systore_skip_collection = fields.Boolean(string="Omitir cobro automático", copy=False)
+    systore_entry_id = fields.Many2one(
+        "account.move", string="Asiento de cobro", readonly=True, copy=False,
+        check_company=True, ondelete="restrict",
+    )
     systore_customer_rule_id = fields.Many2one(
         "systore.collection", string="Cobro por cliente", compute="_compute_systore_customer_rule",
     )
@@ -126,7 +131,7 @@ class AccountMove(models.Model):
         self.ensure_one()
         currency = self.currency_id
         if (self.systore_skip_collection or currency.compare_amounts(self.amount_residual, 0) <= 0
-                or self.systore_payment_ids):
+                or self.systore_payment_ids or self.systore_entry_id):
             return
         config = self.systore_collection_id or self._systore_customer_rule()
         if not config:
@@ -146,6 +151,9 @@ class AccountMove(models.Model):
             raise UserError(_("El cobro requiere una única cuenta por cobrar y un único cliente."))
         self.systore_collection_id = config
         reference = " - ".join(filter(None, [self.invoice_origin, self.name]))
+        if journal.type in ("sale", "purchase"):
+            self._systore_collect_by_entry(lines, config, reference)
+            return
         payment = self.env["account.payment"].create({
             "company_id": self.company_id.id,
             "payment_type": "inbound",
@@ -171,6 +179,34 @@ class AccountMove(models.Model):
         payment.action_validate()
         if not currency.is_zero(self.amount_residual) or self.payment_state != "paid":
             raise UserError(_("No se pudo liquidar la factura. Revise el diario y la cuenta de cobro."))
+
+    def _systore_collect_by_entry(self, lines, config, reference):
+        # Los diarios comerciales no disponen de métodos de account.payment.
+        amount = self.amount_residual
+        balance = self.currency_id._convert(amount, self.company_currency_id, self.company_id, self.date)
+        common = {
+            "name": reference, "partner_id": lines.partner_id.id,
+            "currency_id": self.currency_id.id,
+        }
+        entry = self.with_context(default_move_type="entry").create({
+            "move_type": "entry", "company_id": self.company_id.id,
+            "journal_id": config.journal_id.id, "date": self.date,
+            "currency_id": self.currency_id.id, "ref": reference,
+            "line_ids": [
+                Command.create(dict(common, account_id=config.account_id.id,
+                                    debit=balance, amount_currency=amount)),
+                Command.create(dict(common, account_id=lines.account_id.id,
+                                    credit=balance, amount_currency=-amount, date_maturity=self.date)),
+            ],
+        })
+        entry.action_post()
+        if entry.state != "posted" or entry.journal_id != config.journal_id:
+            raise UserError(_("No se pudo publicar el asiento en el diario configurado."))
+        self.systore_entry_id = entry
+        counterpart = entry.line_ids.filtered(lambda line: line.account_id == lines.account_id)
+        (lines | counterpart).reconcile()
+        if not self.currency_id.is_zero(self.amount_residual) or self.payment_state != "paid":
+            raise UserError(_("No se pudo liquidar la factura con el asiento de cobro."))
 
     def _get_invoice_in_payment_state(self):
         # La confirmación de fondos de Systore liquida al cliente. El extracto

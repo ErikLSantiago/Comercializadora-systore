@@ -55,6 +55,32 @@ class TestCollection(AccountTestInvoicingCommon):
         self.config.account_id = self.bank.default_account_id
         self.assertEqual(payment.outstanding_account_id, self.funds)
 
+    def test_commercial_journals(self):
+        for kind in ("sale", "purchase"):
+            with self.subTest(journal_type=kind):
+                journal = self.env["account.journal"].search([
+                    ("company_id", "=", self.env.company.id), ("type", "=", kind),
+                ], limit=1)
+                self.assertTrue(journal)
+                self.config.journal_id = journal
+                invoice = self._invoice(systore_collection_id=self.config.id)
+                invoice.action_post()
+                entry = invoice.systore_entry_id
+                self.assertEqual(entry.journal_id, journal)
+                self.assertEqual(entry.move_type, "entry")
+                self.assertEqual(entry.state, "posted")
+                self.assertFalse(invoice.systore_payment_ids)
+                self.assertEqual(len(entry.line_ids), 2)
+                funds = entry.line_ids.filtered(lambda line: line.account_id == self.funds)
+                self.assertEqual(funds.debit, 125)
+                receivable = entry.line_ids - funds
+                self.assertTrue(receivable.reconciled)
+                self.assertEqual(receivable.credit, 125)
+                self.assertEqual(invoice.amount_residual, 0)
+                self.assertEqual(invoice.payment_state, "paid")
+                invoice._systore_collect()
+                self.assertEqual(invoice.systore_entry_id, entry)
+
     def test_customer_rule_and_exclusions(self):
         self.config.partner_id = self.partner_a
         eligible = self._invoice()
