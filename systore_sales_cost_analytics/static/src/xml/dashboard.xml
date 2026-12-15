@@ -18,9 +18,11 @@
                 </div>
                 <div class="o_systore_filter_hint">Filtros tipo Odoo: abre un segmentador y marca uno o varios valores. Los seleccionados se muestran como etiquetas.</div>
                 <div class="o_systore_filter_grid">
-                    <label>Mes<input type="month" t-model="state.filters.month" t-on-change="onMonthChange"/></label>
-                    <label>Desde<input type="date" t-model="state.filters.date_from"/></label>
-                    <label>Hasta<input type="date" t-model="state.filters.date_to"/></label>
+                    <label>Mes de despacho<input type="month" t-model="state.filters.month" t-on-change="onMonthChange"/></label>
+                    <label>Despacho desde<input type="date" t-model="state.filters.date_from"/></label>
+                    <label>Despacho hasta<input type="date" t-model="state.filters.date_to"/></label>
+                    <label>Creación desde<input type="date" t-model="state.filters.creation_date_from"/></label>
+                    <label>Creación hasta<input type="date" t-model="state.filters.creation_date_to"/></label>
 
                     <div class="o_systore_filter_field">
                         <span class="o_systore_filter_label">Estado</span>
@@ -133,6 +135,24 @@
                     <div class="o_systore_kpi">
                         <span>Margen bruto</span><strong t-esc="percent(state.data.kpis.gross_margin)"/><small>Antes de comisiones y gastos</small>
                     </div>
+                </div>
+
+                <div class="o_systore_kpis">
+                    <div class="o_systore_kpi is-sale" t-on-click="() => this.openReport([])">
+                        <span>Venta antes de comisiones</span><strong t-esc="money(state.data.kpis.sales_before_commissions)"/><small>Venta bruta − devoluciones</small>
+                    </div>
+                    <div class="o_systore_kpi">
+                        <span>Costo de venta</span><strong t-esc="money(state.data.kpis.cost_before_commissions)"/><small>Costo de mercancía − costo devuelto</small>
+                    </div>
+                    <div class="o_systore_kpi">
+                        <span>Utilidad antes de comisiones</span><strong t-esc="money(state.data.kpis.profit_before_commissions)"/><small>Venta antes de comisiones − costo de venta</small>
+                    </div>
+                    <div class="o_systore_kpi">
+                        <span>Margen neto antes de comisiones</span><strong t-esc="percent(state.data.kpis.margin_before_commissions)"/><small>Utilidad antes de comisiones ÷ venta</small>
+                    </div>
+                </div>
+
+                <div class="o_systore_kpis">
                     <div class="o_systore_kpi">
                         <span>Venta neta</span><strong t-esc="money(state.data.kpis.net_sales)"/><small>Venta bruta − devoluciones</small>
                     </div>
@@ -263,11 +283,20 @@
                                 <div class="o_systore_pie" t-att-style="pieStyle(pieRowsCurrent)"/>
                                 <div class="o_systore_pie_legend">
                                     <t t-foreach="pieRowsCurrent" t-as="row" t-key="row.key">
-                                        <div class="o_systore_pie_legend_row" t-on-click="() => this.openPieRow(row)">
+                                        <div t-att-class="'o_systore_pie_legend_row ' + (row.key === '__other__' ? 'is-other' : '')" t-on-click="() => this.openPieRow(row)">
                                             <i t-att-style="pieLegendStyle(row_index)"/>
                                             <div>
                                                 <strong t-esc="row.label"/>
                                                 <small t-esc="percent(row.share) + ' · ' + pieValue(row, pieDef[0])"/>
+                                                <button t-if="row.key === '__other__' and row.details and row.details.length" type="button" class="btn btn-link btn-sm o_systore_pie_details_button" t-on-click.stop="() => this.togglePieDetails(pieDef[0])">
+                                                    <t t-esc="pieDetailsVisible(pieDef[0]) ? 'Ocultar desglose' : 'Ver desglose'"/>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div t-if="row.key === '__other__' and pieDetailsVisible(pieDef[0])" class="o_systore_pie_details">
+                                            <div t-foreach="row.details" t-as="detail" t-key="detail.key" class="o_systore_pie_detail_row" t-on-click="() => this.openPieRow(detail)">
+                                                <div><strong t-esc="detail.label"/><small t-esc="percent(detail.other_share) + ' de Otros'"/></div>
+                                                <span t-esc="pieValue(detail, pieDef[0])"/>
                                             </div>
                                         </div>
                                     </t>

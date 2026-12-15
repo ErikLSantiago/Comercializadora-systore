@@ -32,6 +32,7 @@
                 <filter string="Devolución en tránsito" name="transit" domain="[('is_transit_return','=',True)]"/>
                 <separator/>
                 <filter string="Mes de factura" name="invoice_month" date="invoice_date"/>
+                <filter string="Fecha de creación del pedido" name="sale_order_creation_date" date="sale_order_creation_date"/>
                 <group expand="0" string="Agrupar por">
                     <filter string="Estado de venta" name="group_sale_state" context="{'group_by':'sale_state'}"/>
                     <filter string="Canal de venta" name="group_sales_channel" context="{'group_by':'sales_channel'}"/>
@@ -46,6 +47,7 @@
                     <filter string="Vendedor" name="group_salesperson" context="{'group_by':'salesperson_id'}"/>
                     <filter string="Estado de cuadre" name="group_state" context="{'group_by':'reconciliation_state'}"/>
                     <filter string="Mes factura" name="group_month" context="{'group_by':'invoice_date:month'}"/>
+                    <filter string="Mes de creación del pedido" name="group_creation_month" context="{'group_by':'sale_order_creation_date:month'}"/>
                 </group>
             </search>
         </field>
@@ -62,6 +64,7 @@
                 </header>
                 <field name="export_line_id" optional="hide"/>
                 <field name="invoice_date"/>
+                <field name="sale_order_creation_date" optional="show"/>
                 <field name="sale_state"/>
                 <field name="analytic_role" optional="hide"/>
                 <field name="transit_account_id" optional="hide"/>
@@ -178,6 +181,7 @@
                             <field name="invoice_quantity"/>
                             <field name="matched_quantity"/>
                             <field name="sale_order_id"/>
+                            <field name="sale_order_creation_date"/>
                             <field name="sale_order_line_id"/>
                             <field name="stock_move_line_id"/>
                             <field name="picking_id"/>

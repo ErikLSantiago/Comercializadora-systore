@@ -2,6 +2,7 @@
 import re
 import unicodedata
 from collections import defaultdict
+from datetime import datetime, time, timedelta
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
@@ -48,6 +49,10 @@ class SystoreSalesCostLine(models.Model):
         help='Venta contable distribuida proporcionalmente entre los lotes conciliados.')
 
     sale_order_id = fields.Many2one('sale.order', string='Pedido de venta', index=True, readonly=True)
+    sale_order_creation_date = fields.Datetime(
+        string='Fecha de creación del pedido', related='sale_order_id.create_date',
+        store=True, index=True, readonly=True,
+    )
     salesperson_id = fields.Many2one('res.users', string='Vendedor', index=True, readonly=True)
     analytic_role = fields.Selection([('sale', 'Venta bruta'), ('transit_return', 'Devolución en tránsito')], string='Rol analítico', default='sale', index=True, readonly=True)
     sales_channel_id = fields.Many2one('systore.sales.channel', string='Canal de venta', compute='_compute_sales_channel', store=True, index=True, readonly=True)
@@ -884,12 +889,29 @@ class SystoreSalesCostLine(models.Model):
         if isinstance(date_to, str):
             date_to = fields.Date.from_string(date_to)
 
+        creation_date_from = filters.get('creation_date_from') or False
+        creation_date_to = filters.get('creation_date_to') or False
+        if isinstance(creation_date_from, str):
+            creation_date_from = fields.Date.from_string(creation_date_from)
+        if isinstance(creation_date_to, str):
+            creation_date_to = fields.Date.from_string(creation_date_to)
+
         base_domain = [
             ('company_id', '=', self.env.company.id),
             ('invoice_date', '>=', date_from),
             ('invoice_date', '<=', date_to),
         ]
         domain = list(base_domain) + self._systore_user_access_domain()
+        if creation_date_from:
+            domain.append((
+                'sale_order_creation_date', '>=',
+                fields.Datetime.to_string(datetime.combine(creation_date_from, time.min)),
+            ))
+        if creation_date_to:
+            domain.append((
+                'sale_order_creation_date', '<',
+                fields.Datetime.to_string(datetime.combine(creation_date_to + timedelta(days=1), time.min)),
+            ))
         order_domain = self._systore_dashboard_order_domain(filters.get('order_search'))
         domain += order_domain
         sale_states = filters.get('sale_state') or []
@@ -996,6 +1018,9 @@ class SystoreSalesCostLine(models.Model):
         gross_profit = metrics['gross_sales'] - metrics['merchandise_sale_cost']
         gross_margin = gross_profit / metrics['gross_sales'] if metrics['gross_sales'] else 0.0
         net_sales = metrics['gross_sales'] - metrics['returns']
+        merchandise_net_cost = metrics['merchandise_sale_cost'] - metrics['return_cost']
+        profit_before_commissions = net_sales - merchandise_net_cost
+        margin_before_commissions = profit_before_commissions / net_sales if net_sales else 0.0
         net_cost = metrics['sale_cost'] - metrics['return_cost']
         net_profit = net_sales - net_cost
         net_margin = net_profit / net_sales if net_sales else 0.0
@@ -1066,6 +1091,8 @@ class SystoreSalesCostLine(models.Model):
                 'company_id': self.env.company.id,
                 'date_from': fields.Date.to_string(date_from),
                 'date_to': fields.Date.to_string(date_to),
+                'creation_date_from': fields.Date.to_string(creation_date_from) if creation_date_from else '',
+                'creation_date_to': fields.Date.to_string(creation_date_to) if creation_date_to else '',
                 'order_domain': order_domain,
             },
             'kpis': {
@@ -1073,6 +1100,10 @@ class SystoreSalesCostLine(models.Model):
                 'gross_profit': gross_profit,
                 'gross_margin': gross_margin,
                 'net_sales': net_sales,
+                'sales_before_commissions': net_sales,
+                'cost_before_commissions': merchandise_net_cost,
+                'profit_before_commissions': profit_before_commissions,
+                'margin_before_commissions': margin_before_commissions,
                 'net_cost': net_cost,
                 'net_profit': net_profit,
                 'net_margin': net_margin,
@@ -1157,6 +1188,18 @@ class SystoreSalesCostLine(models.Model):
         if remainder:
             other_value = sum(row.get(value_field, 0.0) for row in remainder)
             other_pieces = sum((row.get('return_pieces', 0.0) if value_field == 'returns' else (row.get('sale_pieces', 0.0) if value_field == 'sales' else row.get('gross_pieces', 0.0))) for row in remainder)
+            details = []
+            for row in remainder:
+                value = row.get(value_field, 0.0)
+                details.append({
+                    'key': row.get('key'),
+                    'label': row.get('label') or 'Sin dato',
+                    'value': value,
+                    'share': value / total,
+                    'other_share': value / other_value if other_value else 0.0,
+                    'pieces': (row.get('return_pieces', 0.0) if value_field == 'returns' else (row.get('sale_pieces', 0.0) if value_field == 'sales' else row.get('gross_pieces', 0.0))),
+                    'domain': row.get('domain', []),
+                })
             result.append({
                 'key': '__other__',
                 'label': 'Otros',
@@ -1164,6 +1207,7 @@ class SystoreSalesCostLine(models.Model):
                 'share': other_value / total,
                 'pieces': other_pieces,
                 'domain': [],
+                'details': details,
             })
         return result
 
