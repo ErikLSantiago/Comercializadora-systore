@@ -5,10 +5,42 @@ from ..models.ledger import (
     collection_commission_totals, collection_line_balance, collection_line_totals,
     validate_return_quantity, wholesale_customer_payment_state,
     wholesale_order_totals,
+    marketplace_margin_estimate,
 )
 
 
 class TestMkpCollectionLedger(unittest.TestCase):
+    def test_marketplace_margin_estimate_green_yellow_and_red(self):
+        green = marketplace_margin_estimate(
+            quantity=1, sale_unit_price=1000, unit_cost=600,
+            commission_percent=16, shipping_amount=50, tax_percent=5,
+            other_commission_percent=2, target_margin_percent=10,
+        )
+        self.assertEqual(green['estimated_profit'], money(120))
+        self.assertEqual(green['estimated_margin_percent'], money(12))
+        self.assertEqual(green['margin_status'], 'green')
+
+        boundary = marketplace_margin_estimate(
+            quantity=1, sale_unit_price=1000, unit_cost=620,
+            commission_percent=16, shipping_amount=50, tax_percent=5,
+            other_commission_percent=2, target_margin_percent=10,
+        )
+        self.assertEqual(boundary['estimated_profit'], money(100))
+        self.assertEqual(boundary['margin_status'], 'green')
+        yellow = marketplace_margin_estimate(
+            quantity=1, sale_unit_price=1000, unit_cost=650,
+            commission_percent=16, shipping_amount=50, tax_percent=5,
+            other_commission_percent=2, target_margin_percent=10,
+        )
+        self.assertEqual(yellow['margin_status'], 'yellow')
+
+        red = marketplace_margin_estimate(
+            quantity=1, sale_unit_price=1000, unit_cost=800,
+            commission_percent=16, shipping_amount=50, tax_percent=5,
+            other_commission_percent=2, target_margin_percent=10,
+        )
+        self.assertEqual(red['margin_status'], 'red')
+
     def post(self, current, kind, **kwargs):
         return apply_event(current, event_deltas(kind, **kwargs))
 

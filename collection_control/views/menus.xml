@@ -6,6 +6,9 @@
     <menuitem id="menu_mkp_collection_dashboard" name="Dashboard"
               parent="menu_mkp_collection_root" action="action_collection_dashboard_client" sequence="5"
               groups="collection_control.group_mkp_collection_operator"/>
+    <menuitem id="menu_mkp_margin_estimate" name="Estimaciones de margen"
+              parent="menu_mkp_collection_root" action="action_mkp_margin_estimate" sequence="7"
+              groups="collection_control.group_mkp_collection_operator"/>
     <menuitem id="menu_mkp_collection_line_history" name="Historial de cobranza"
               parent="menu_mkp_collection_root" action="action_collection_line_history" sequence="10"
               groups="collection_control.group_mkp_collection_operator"/>
@@ -16,6 +19,9 @@
     <menuitem id="menu_mkp_collection_dynamic_analysis" name="Análisis dinámico"
               parent="menu_mkp_collection_root" action="action_collection_dashboard" sequence="15"
               groups="collection_control.group_mkp_collection_operator"/>
+    <menuitem id="menu_mkp_margin_category" name="Categorías por marketplace"
+              parent="menu_mkp_collection_root" action="action_mkp_margin_category" sequence="50"
+              groups="collection_control.group_mkp_collection_supervisor"/>
     <record id="menu_mkp_collection_capture" model="ir.ui.menu">
         <field name="name">Captura de cobranza</field>
         <field name="parent_id" ref="menu_mkp_collection_root"/>

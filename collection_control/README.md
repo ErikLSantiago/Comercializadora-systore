@@ -1,4 +1,4 @@
-# Cobranza MKP — v18.0.1.0.42
+# Cobranza MKP — v18.0.1.0.43
 
 Módulo independiente para **Odoo 18 Enterprise / Odoo.sh**. Marketplace conserva su historial inalterable por línea de producto y Mayoreo utiliza una captura general separada dentro de la orden de venta.
 
@@ -153,6 +153,16 @@ Los cálculos de Marketplace se realizan por línea. El historial completo puede
 - Los eventos, pagos, importaciones y datos generales capturados antes de esta versión no se eliminan.
 - Al crear por primera vez el historial por producto, los importes generales existentes se distribuyen proporcionalmente entre las líneas para conservar sus totales.
 - Las pantallas anteriores permanecen fuera de la navegación principal mientras se termina de definir el nuevo flujo.
+
+## Estimaciones de margen
+
+- **Estimaciones de margen** es una calculadora separada del historial real de cobranza.
+- El precio estimado se captura manualmente; no se consulta ninguna lista de precios de Producteca.
+- Al seleccionar una línea de venta importada, se precargan producto, cantidad, precio después del descuento y el registro de **Producteca Channel Bindings** de la orden.
+- **Categorías por marketplace** permite al Supervisor definir por canal la comisión fija porcentual, envío estimado, impuestos o retenciones porcentuales, otras comisiones porcentuales y margen meta.
+- El costo unitario se sugiere desde el costo actual del producto y permanece editable para simular escenarios.
+- El semáforo clasifica como **Buen margen** el resultado igual o superior a la meta, **Debajo de la meta** el margen positivo inferior a la meta y **Sin margen / pérdida** la utilidad igual o menor a cero.
+- Esta primera versión no modifica el dashboard histórico ni registra sus estimaciones como cobranza real.
 
 ## Alcance
 

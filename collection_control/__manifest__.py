@@ -1,11 +1,11 @@
 {
     'name': 'Cobranza MKP - Control manual e historial',
     'summary': 'Historial de cobranza por línea de producto y revisiones inalterables',
-    'version': '18.0.1.0.42',
+    'version': '18.0.1.0.43',
     'category': 'Sales/Sales',
     'author': 'Desarrollo personalizado',
     'license': 'LGPL-3',
-    'depends': ['sale_management', 'mail'],
+    'depends': ['sale_management', 'mail', 'odoo_connector_api_producteca'],
     'data': [
         'security/groups.xml',
         'security/ir.model.access.csv',
@@ -18,6 +18,7 @@
         'views/collection_line_import_views.xml',
         'views/collection_line_history_views.xml',
         'views/collection_dashboard_views.xml',
+        'views/margin_estimate_views.xml',
         'views/wholesale_statement_views.xml',
         'views/sale_order_views.xml',
         'views/menus.xml',

@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_mkp_margin_category_list" model="ir.ui.view">
+        <field name="name">mkp.margin.category.list</field>
+        <field name="model">mkp.margin.category</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="channel_binding_id"/>
+                <field name="name"/>
+                <field name="commission_percent"/>
+                <field name="shipping_amount"/>
+                <field name="tax_percent"/>
+                <field name="other_commission_percent"/>
+                <field name="target_margin_percent"/>
+                <field name="active" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkp_margin_category_form" model="ir.ui.view">
+        <field name="name">mkp.margin.category.form</field>
+        <field name="model">mkp.margin.category</field>
+        <field name="arch" type="xml">
+            <form string="Categoría de marketplace">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="channel_binding_id" options="{'no_create': True}"/>
+                            <field name="name"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Valores predeterminados">
+                            <field name="commission_percent"/>
+                            <field name="shipping_amount"/>
+                            <field name="tax_percent"/>
+                            <field name="other_commission_percent"/>
+                            <field name="target_margin_percent"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_mkp_margin_category" model="ir.actions.act_window">
+        <field name="name">Categorías por marketplace</field>
+        <field name="res_model">mkp.margin.category</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{}</field>
+    </record>
+
+    <record id="view_mkp_margin_estimate_list" model="ir.ui.view">
+        <field name="name">mkp.margin.estimate.list</field>
+        <field name="model">mkp.margin.estimate</field>
+        <field name="arch" type="xml">
+            <list decoration-success="margin_status == 'green'"
+                  decoration-warning="margin_status == 'yellow'"
+                  decoration-danger="margin_status == 'red'">
+                <field name="write_date" string="Actualización" optional="show"/>
+                <field name="product_id"/>
+                <field name="channel_binding_id"/>
+                <field name="category_id"/>
+                <field name="sale_order_id" optional="show"/>
+                <field name="quantity"/>
+                <field name="sale_unit_price"/>
+                <field name="gross_amount"/>
+                <field name="total_expense_amount"/>
+                <field name="estimated_profit"/>
+                <field name="estimated_margin_percent"/>
+                <field name="target_margin_percent"/>
+                <field name="margin_status" widget="badge"
+                       decoration-success="margin_status == 'green'"
+                       decoration-warning="margin_status == 'yellow'"
+                       decoration-danger="margin_status == 'red'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_mkp_margin_estimate_form" model="ir.ui.view">
+        <field name="name">mkp.margin.estimate.form</field>
+        <field name="model">mkp.margin.estimate</field>
+        <field name="arch" type="xml">
+            <form string="Estimación de margen">
+                <sheet>
+                    <div class="oe_title">
+                        <label for="product_id"/>
+                        <h1><field name="product_id" options="{'no_create': True}"/></h1>
+                    </div>
+                    <group>
+                        <group string="Escenario">
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="sale_line_id"
+                                   domain="[('order_id.producteca_channel_binding', '!=', False), ('display_type', '=', False)]"
+                                   options="{'no_create': True}"/>
+                            <field name="sale_order_id" readonly="1" invisible="not sale_line_id"/>
+                            <field name="channel_binding_id" options="{'no_create': True}"/>
+                            <field name="category_id"
+                                   domain="[('channel_binding_id', '=', channel_binding_id), ('company_id', '=', company_id)]"
+                                   options="{'no_create': True}"/>
+                            <field name="quantity"/>
+                            <field name="sale_unit_price"/>
+                            <field name="unit_cost"/>
+                        </group>
+                        <group string="Reglas aplicadas">
+                            <field name="commission_percent"/>
+                            <field name="shipping_amount"/>
+                            <field name="tax_percent"/>
+                            <field name="other_commission_percent"/>
+                            <field name="target_margin_percent"/>
+                        </group>
+                    </group>
+                    <separator string="Resultado estimado"/>
+                    <group>
+                        <group>
+                            <field name="gross_amount" readonly="1"/>
+                            <field name="cost_amount" readonly="1"/>
+                            <field name="commission_amount" readonly="1"/>
+                            <field name="tax_amount" readonly="1"/>
+                            <field name="other_commission_amount" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="total_expense_amount" readonly="1"/>
+                            <field name="estimated_profit" readonly="1"/>
+                            <field name="estimated_margin_percent" readonly="1"/>
+                            <field name="margin_status" widget="badge" readonly="1"
+                                   decoration-success="margin_status == 'green'"
+                                   decoration-warning="margin_status == 'yellow'"
+                                   decoration-danger="margin_status == 'red'"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_mkp_margin_estimate_search" model="ir.ui.view">
+        <field name="name">mkp.margin.estimate.search</field>
+        <field name="model">mkp.margin.estimate</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="product_id"/>
+                <field name="channel_binding_id"/>
+                <field name="category_id"/>
+                <field name="sale_order_id"/>
+                <separator/>
+                <filter name="margin_green" string="Buen margen" domain="[('margin_status', '=', 'green')]"/>
+                <filter name="margin_yellow" string="Debajo de la meta" domain="[('margin_status', '=', 'yellow')]"/>
+                <filter name="margin_red" string="Sin margen / pérdida" domain="[('margin_status', '=', 'red')]"/>
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_channel" string="Canal" context="{'group_by': 'channel_binding_id'}"/>
+                    <filter name="group_category" string="Categoría" context="{'group_by': 'category_id'}"/>
+                    <filter name="group_status" string="Semáforo" context="{'group_by': 'margin_status'}"/>
+                    <filter name="group_product" string="Producto" context="{'group_by': 'product_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_mkp_margin_estimate" model="ir.actions.act_window">
+        <field name="name">Estimaciones de margen</field>
+        <field name="res_model">mkp.margin.estimate</field>
+        <field name="view_mode">list,form,pivot,graph</field>
+        <field name="search_view_id" ref="view_mkp_margin_estimate_search"/>
+        <field name="context">{}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Cree una estimación de margen.</p>
+            <p>Capture un precio posible o seleccione una venta importada para usar su precio real.</p>
+        </field>
+    </record>
+</odoo>

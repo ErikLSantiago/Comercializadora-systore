@@ -18,6 +18,37 @@ def money(value):
     return Decimal(str(value or 0)).quantize(CENTS, rounding=ROUND_HALF_UP)
 
 
+def marketplace_margin_estimate(*, quantity=1, sale_unit_price=0, unit_cost=0,
+                                commission_percent=0, shipping_amount=0,
+                                tax_percent=0, other_commission_percent=0,
+                                target_margin_percent=0):
+    """Calculate a pre-sale estimate without reading marketplace price lists."""
+    pieces = Decimal(str(quantity or 0))
+    gross = money(money(sale_unit_price) * pieces)
+    cost = money(money(unit_cost) * pieces)
+    commission = money(gross * Decimal(str(commission_percent or 0)) / 100)
+    taxes = money(gross * Decimal(str(tax_percent or 0)) / 100)
+    other = money(gross * Decimal(str(other_commission_percent or 0)) / 100)
+    shipping = money(shipping_amount)
+    total_expense = money(cost + commission + taxes + shipping + other)
+    profit = money(gross - total_expense)
+    margin = ((profit / gross * 100).quantize(CENTS, rounding=ROUND_HALF_UP)
+              if gross else money(0))
+    target = Decimal(str(target_margin_percent or 0))
+    status = 'red' if profit <= 0 else ('green' if margin >= target else 'yellow')
+    return {
+        'gross_amount': gross,
+        'cost_amount': cost,
+        'commission_amount': commission,
+        'tax_amount': taxes,
+        'other_commission_amount': other,
+        'total_expense_amount': total_expense,
+        'estimated_profit': profit,
+        'estimated_margin_percent': margin,
+        'margin_status': status,
+    }
+
+
 def state(values=None):
     values = values or {}
     return {key: money(values.get(key, 0)) for key in KEYS}
