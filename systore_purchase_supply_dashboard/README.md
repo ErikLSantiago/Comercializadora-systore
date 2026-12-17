@@ -65,7 +65,7 @@ Versión preparada para producción en Odoo 18.
 - Las columnas Recibidas pendientes y Faltantes mes conservan la valuación seleccionada y forman parte del total general.
 - La columna Recibidas otros meses muestra las entradas de la cohorte cuya fecha efectiva de recepción cae después del rango consultado, incluida su valuación y total general.
 - La columna Reingresos muestra las devoluciones terminadas desde Partners/Customers hacia inventario interno; utiliza el lote para recuperar la OC, proveedor y costo originales, y excluye movimientos sin trazabilidad suficiente.
-- La columna Salidas brutas muestra las entregas terminadas desde inventario interno hacia Partners/Customers y su valor según la OC identificada por lote; es informativa y no se incorpora al costo de venta.
+- La columna Salidas brutas muestra las entregas terminadas desde inventario interno hacia Partners/Customers cuya orden de venta no tiene una factura de cliente contabilizada; conserva salidas manuales sin OV y su valor según la OC identificada por lote, sin incorporarlo al costo de venta.
 
 ## Dependencias
 
@@ -163,6 +163,7 @@ Versión preparada para producción en Odoo 18.
 23. Recibir parcialmente una OC en un mes y completar o sobre-recibir en el siguiente; comprobar que las entradas posteriores aparezcan en Recibidas otros meses según su fecha efectiva.
 24. Devolver desde un cliente una pieza con lote igual a la OC y comprobar que Reingresos muestre su cantidad y valor bajo el proveedor original; repetir sin lote y comprobar que no se atribuya un costo.
 25. Entregar a cliente piezas con lote igual a la OC y comprobar que Salidas brutas muestre cantidad y valor sin modificar Recibidas netas ni pendientes; repetir sin lote y comprobar que no se atribuya un costo.
+26. Facturar y contabilizar una OV con salida trazable y comprobar que desaparezca de Salidas brutas; cancelar la factura o probar una OV sin factura contabilizada y comprobar que la salida vuelva a incluirse.
 
 ## Limitaciones deliberadas de V1
 

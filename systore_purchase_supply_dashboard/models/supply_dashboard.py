@@ -1356,7 +1356,33 @@ class SystoreSupplyDashboard(models.AbstractModel):
             ("date", ">=", receipt_period["utc_start"]),
             ("date", "<", receipt_period["utc_end"]),
         ])
-        customer_trace_lines = customer_return_lines | customer_output_lines
+
+        def sale_from_move_line(move_line):
+            move = move_line.move_id
+            if "sale_line_id" in move._fields and move.sale_line_id:
+                return move.sale_line_id.order_id
+            picking = move_line.picking_id or move.picking_id
+            if picking and "sale_id" in picking._fields and picking.sale_id:
+                return picking.sale_id
+            if picking and picking.group_id and "sale_id" in picking.group_id._fields:
+                return picking.group_id.sale_id
+            return self.env["sale.order"]
+
+        def has_posted_customer_invoice(move_line):
+            sale = sale_from_move_line(move_line)
+            return bool(sale and sale.invoice_ids.filtered(
+                lambda invoice: (
+                    invoice.state == "posted"
+                    and invoice.move_type == "out_invoice"
+                )
+            ))
+
+        unbilled_customer_output_lines = customer_output_lines.filtered(
+            lambda move_line: not has_posted_customer_invoice(move_line)
+        )
+        customer_trace_lines = (
+            customer_return_lines | unbilled_customer_output_lines
+        )
 
         def trace_lot(move_line):
             if move_line.lot_id:
@@ -1441,7 +1467,7 @@ class SystoreSupplyDashboard(models.AbstractModel):
                 values["has_national"] |= not international
 
         aggregate_customer_lines(customer_return_lines, "reentries")
-        aggregate_customer_lines(customer_output_lines, "gross_outputs")
+        aggregate_customer_lines(unbilled_customer_output_lines, "gross_outputs")
 
         # El rango selecciona la cohorte por primera recepción. Una vez que la
         # OC pertenece a esa cohorte, se acumulan sus recepciones y devoluciones

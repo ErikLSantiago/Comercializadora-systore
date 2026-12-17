@@ -353,7 +353,7 @@
                     <div class="o_supply_panel_title">
                         <div>
                             <h2>Productos recibidos</h2>
-                            <small>Recepciones de proveedor y movimientos trazables hacia y desde Partners/Customers.</small>
+                            <small>Recepciones de proveedor, reingresos y salidas a cliente sin factura contabilizada.</small>
                         </div>
                         <div class="o_supply_panel_actions">
                             <button class="btn btn-link" t-on-click="() => openPurchaseLines('Reporte de productos recibidos')">Ver reporte completo</button>
@@ -381,7 +381,7 @@
                                     <th class="text-end">Devueltas</th>
                                     <th class="text-end">Recibidas netas</th>
                                     <th class="text-end" title="Inventario retornado desde Partners/Customers">Reingresos</th>
-                                    <th class="text-end" title="Inventario enviado desde ubicación interna hacia Partners/Customers">Salidas brutas</th>
+                                    <th class="text-end" title="Inventario enviado hacia Partners/Customers en órdenes sin factura contabilizada">Salidas brutas</th>
                                     <th class="text-end">Pendientes al cierre</th>
                                     <th class="text-end">Recibidas pendientes</th>
                                     <th class="text-end">Recibidas otros meses</th>

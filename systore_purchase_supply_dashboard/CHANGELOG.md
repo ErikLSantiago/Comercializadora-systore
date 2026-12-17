@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 18.0.1.9.23
+
+- Salidas brutas excluye los movimientos ligados a órdenes de venta que tengan al menos una factura de cliente contabilizada.
+- Para la exclusión se considera factura de cliente únicamente un `out_invoice` en estado `posted`; los borradores y facturas canceladas no ocultan la salida.
+- Las órdenes sin factura contabilizada y las salidas manuales sin orden de venta continúan visibles para identificar inventario fuera del costo de venta analizado.
+- La exclusión se aplica antes de agrupar cantidades y valores, evitando que el total general duplique costos ya reconocidos en Analítica de ventas.
+
 ## 18.0.1.9.22
 
 - Productos recibidos incorpora la columna **Salidas brutas** para las piezas enviadas desde inventario interno hacia ubicaciones de cliente.
