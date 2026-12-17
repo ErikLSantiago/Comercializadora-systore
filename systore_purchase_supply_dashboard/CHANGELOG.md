@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 18.0.1.9.22
+
+- Productos recibidos incorpora la columna **Salidas brutas** para las piezas enviadas desde inventario interno hacia ubicaciones de cliente.
+- Las salidas se atribuyen a la OC y proveedor originales mediante el lote, respetando fecha y filtros del tablero.
+- La columna muestra cantidad y valor en Costo USD, Costo MXN o Costo neto, y se incorpora al total general.
+- Salidas brutas es informativa: no modifica Recibidas netas, pendientes ni cálculos de costo de venta.
+- Los movimientos sin lote trazable a una OC se excluyen para evitar cantidades o valuaciones duplicadas.
+
 ## 18.0.1.9.21
 
 - Productos recibidos incorpora la columna **Reingresos** para el inventario retornado desde ubicaciones de cliente hacia ubicaciones internas.
