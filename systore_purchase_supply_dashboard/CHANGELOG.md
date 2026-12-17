@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 18.0.1.9.21
+
+- Productos recibidos incorpora la columna **Reingresos** para el inventario retornado desde ubicaciones de cliente hacia ubicaciones internas.
+- Cada reingreso se atribuye a la OC y al proveedor originales mediante el lote, respetando la fecha efectiva del movimiento y los filtros del tablero.
+- La columna muestra piezas y su valor en Costo USD, Costo MXN o Costo neto, y se incorpora al total general.
+- Los movimientos sin lote trazable a una OC se excluyen para evitar duplicar cantidades o asignar costos sin respaldo.
+
 ## 18.0.1.9.20
 
 - La tabla Productos recibidos incorpora la columna **Recibidas otros meses**.

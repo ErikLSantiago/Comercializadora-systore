@@ -1223,13 +1223,17 @@ class SystoreSupplyDashboard(models.AbstractModel):
             ("date", "<", receipt_period["utc_end"]),
         ])
         received_products = defaultdict(lambda: {
-            "gross": 0.0, "returned": 0.0, "other_months": 0.0,
+            "gross": 0.0, "returned": 0.0, "reentries": 0.0,
+            "other_months": 0.0,
             "line_ids": set(),
             "supplier_usd_gross": 0.0, "supplier_usd_returned": 0.0,
+            "supplier_usd_reentries": 0.0,
             "supplier_usd_other_months": 0.0,
             "supplier_mxn_gross": 0.0, "supplier_mxn_returned": 0.0,
+            "supplier_mxn_reentries": 0.0,
             "supplier_mxn_other_months": 0.0,
             "net_cost_mxn_gross": 0.0, "net_cost_mxn_returned": 0.0,
+            "net_cost_mxn_reentries": 0.0,
             "net_cost_mxn_other_months": 0.0,
             "has_international": False, "has_national": False,
         })
@@ -1329,6 +1333,95 @@ class SystoreSupplyDashboard(models.AbstractModel):
             first_receipt = first_receipt_by_order[order.id]
             if first_receipt and period_start <= first_receipt < period_end:
                 qualifying_orders |= order
+
+        # Los reingresos de clientes se atribuyen al proveedor y al costo de la
+        # OC original mediante el lote, cuyo nombre identifica la orden.
+        StockMoveLine = self.env["stock.move.line"].sudo()
+        customer_return_lines = StockMoveLine.search([
+            ("company_id", "=", company.id),
+            ("state", "=", "done"),
+            ("location_id.usage", "=", "customer"),
+            ("location_dest_id.usage", "=", "internal"),
+            ("date", ">=", receipt_period["utc_start"]),
+            ("date", "<", receipt_period["utc_end"]),
+        ])
+
+        def return_lot(move_line):
+            if move_line.lot_id:
+                return move_line.lot_id
+            returned_move = move_line.move_id.origin_returned_move_id
+            lots = returned_move.move_line_ids.mapped("lot_id") if returned_move else []
+            return lots if len(lots) == 1 else self.env["stock.lot"]
+
+        return_lots = {
+            move_line.id: return_lot(move_line)
+            for move_line in customer_return_lines
+        }
+        lot_names = list({
+            lot.name for lot in return_lots.values() if lot and lot.name
+        })
+        return_orders = self.env["purchase.order"].sudo().search([
+            ("company_id", "=", company.id),
+            ("name", "in", lot_names),
+            ("state", "!=", "cancel"),
+        ]) if lot_names else self.env["purchase.order"]
+        return_orders_by_name = {order.name: order for order in return_orders}
+
+        for move_line in customer_return_lines:
+            lot = return_lots[move_line.id]
+            order = return_orders_by_name.get(lot.name) if lot else False
+            partner = order.partner_id if order else False
+            product = move_line.product_id
+            purchase_lines = order.order_line.filtered(
+                lambda line: not line.display_type and line.product_id == product
+            ) if order else self.env["purchase.order.line"]
+            total_purchase_qty = sum(purchase_lines.mapped("product_qty"))
+            if (
+                not order
+                or not partner
+                or not purchase_lines
+                or not total_purchase_qty
+                or (product_ids and product.id not in product_ids)
+                or not move_matches_filters(move_line.move_id, partner, order)
+            ):
+                continue
+            quantity = (
+                move_line.quantity
+                if "quantity" in move_line._fields else move_line.qty_done
+            ) or 0.0
+            if (
+                move_line.product_uom_id
+                and product.uom_id
+                and move_line.product_uom_id != product.uom_id
+            ):
+                quantity = move_line.product_uom_id._compute_quantity(
+                    quantity, product.uom_id
+                )
+            international = (
+                order._systore_resolved_purchase_origin() == "international"
+            )
+            supplier_usd_unit = (
+                sum(
+                    line.product_qty * (line.x_gross_usd or 0.0)
+                    for line in purchase_lines
+                ) / total_purchase_qty
+                if international else 0.0
+            )
+            supplier_mxn_unit = supplier_usd_unit * (order.x_exchange_rate or 0.0)
+            net_cost_unit = sum(
+                line.product_qty * order._systore_line_cost_mxn(line)
+                for line in purchase_lines
+            ) / total_purchase_qty
+            values = received_products[(partner.id, product.id)]
+            values["partner_name"] = partner.display_name
+            values["name"] = product.display_name
+            values["sku"] = product.default_code or ""
+            values["reentries"] += quantity
+            values["supplier_usd_reentries"] += quantity * supplier_usd_unit
+            values["supplier_mxn_reentries"] += quantity * supplier_mxn_unit
+            values["net_cost_mxn_reentries"] += quantity * net_cost_unit
+            values["has_international"] |= international
+            values["has_national"] |= not international
 
         # El rango selecciona la cohorte por primera recepción. Una vez que la
         # OC pertenece a esa cohorte, se acumulan sus recepciones y devoluciones
@@ -1498,12 +1591,13 @@ class SystoreSupplyDashboard(models.AbstractModel):
                 returned_by_line[purchase_line.id] += raw_qty
 
         received_statuses = (
-            "ordered", "gross", "returned", "net", "pending",
+            "ordered", "gross", "returned", "net", "reentries", "pending",
             "received_pending", "other_months", "month_missing",
         )
         received_by_supplier = defaultdict(lambda: {
             "name": "", "ordered": 0.0, "gross": 0.0,
-            "returned": 0.0, "net": 0.0, "pending": 0.0,
+            "returned": 0.0, "net": 0.0, "reentries": 0.0,
+            "pending": 0.0,
             "received_pending": 0.0, "other_months": 0.0,
             "month_missing": 0.0,
             "supplier_cost_usd": 0.0, "supplier_cost_mxn": 0.0,
@@ -1633,6 +1727,12 @@ class SystoreSupplyDashboard(models.AbstractModel):
                     "qty": net, "cost_usd": supplier_cost_usd,
                     "cost_mxn": supplier_cost_mxn, "cost_net": net_cost_mxn,
                 },
+                "reentries": {
+                    "qty": values["reentries"],
+                    "cost_usd": values["supplier_usd_reentries"],
+                    "cost_mxn": values["supplier_mxn_reentries"],
+                    "cost_net": values["net_cost_mxn_reentries"],
+                },
                 "pending": {
                     "qty": pending, "cost_usd": pending_cost_usd,
                     "cost_mxn": pending_cost_mxn, "cost_net": pending_cost_net,
@@ -1665,6 +1765,7 @@ class SystoreSupplyDashboard(models.AbstractModel):
                 "gross": gross,
                 "returned": returned,
                 "net": net,
+                "reentries": values["reentries"],
                 "pending": pending,
                 "received_pending": received_pending,
                 "other_months": values["other_months"],
@@ -1695,6 +1796,7 @@ class SystoreSupplyDashboard(models.AbstractModel):
                 "gross": values["gross"],
                 "returned": values["returned"],
                 "net": values["net"],
+                "reentries": values["reentries"],
                 "pending": values["pending"],
                 "received_pending": values["received_pending"],
                 "other_months": values["other_months"],
@@ -1713,7 +1815,7 @@ class SystoreSupplyDashboard(models.AbstractModel):
         received_supplier_rows.sort(key=lambda row: row["gross"], reverse=True)
         received_totals = {
             "ordered": 0.0, "gross": 0.0, "returned": 0.0,
-            "net": 0.0, "pending": 0.0,
+            "net": 0.0, "reentries": 0.0, "pending": 0.0,
             "received_pending": 0.0, "other_months": 0.0,
             "month_missing": 0.0,
             "is_international": False,

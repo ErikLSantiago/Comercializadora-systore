@@ -64,6 +64,7 @@ Versión preparada para producción en Odoo 18.
 - Productos recibidos inicia en Costo USD y conserva sus tres modos de valuación.
 - Las columnas Recibidas pendientes y Faltantes mes conservan la valuación seleccionada y forman parte del total general.
 - La columna Recibidas otros meses muestra las entradas de la cohorte cuya fecha efectiva de recepción cae después del rango consultado, incluida su valuación y total general.
+- La columna Reingresos muestra las devoluciones terminadas desde Partners/Customers hacia inventario interno; utiliza el lote para recuperar la OC, proveedor y costo originales, y excluye movimientos sin trazabilidad suficiente.
 
 ## Dependencias
 
@@ -159,6 +160,7 @@ Versión preparada para producción en Odoo 18.
 21. Cubrir toda la mercancía de una compra internacional y comprobar que quede Pagada aunque Logística o Importación conserven saldo histórico.
 22. Registrar USD 30 sin OC para un proveedor con USD 100 de deuda y comprobar que el tablero y el reporte completo muestren USD 70 netos.
 23. Recibir parcialmente una OC en un mes y completar o sobre-recibir en el siguiente; comprobar que las entradas posteriores aparezcan en Recibidas otros meses según su fecha efectiva.
+24. Devolver desde un cliente una pieza con lote igual a la OC y comprobar que Reingresos muestre su cantidad y valor bajo el proveedor original; repetir sin lote y comprobar que no se atribuya un costo.
 
 ## Limitaciones deliberadas de V1
 

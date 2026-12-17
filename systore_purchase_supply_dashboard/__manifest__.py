@@ -1,6 +1,6 @@
 {
     "name": "Analítica de compras",
-    "version": "18.0.1.9.20",
+    "version": "18.0.1.9.21",
     "category": "Inventory/Purchase",
     "summary": "Compras, demanda, recepciones, pagos y crédito de proveedores",
     "author": "Systore",
