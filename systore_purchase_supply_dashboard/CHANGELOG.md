@@ -1,5 +1,12 @@
 # Historial de cambios
 
+## 18.0.1.9.20
+
+- La tabla Productos recibidos incorpora la columna **Recibidas otros meses**.
+- La nueva columna suma directamente las entradas terminadas cuya fecha efectiva de recepción es posterior al rango consultado para las OC de la cohorte seleccionada.
+- Recibidas otros meses conserva la valuación seleccionada en Costo USD, Costo MXN o Costo neto y se incorpora al total general.
+- Las piezas se mantienen separadas de Recibidas brutas del periodo y no se limitan al pendiente original, por lo que también reflejan sobre-recepciones posteriores.
+
 ## 18.0.1.9.19
 
 - Los pagos manuales pueden registrarse sin una orden de compra como saldos a favor del beneficiario.

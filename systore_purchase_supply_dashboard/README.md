@@ -63,6 +63,7 @@ Versión preparada para producción en Odoo 18.
 - La gráfica Monto comprado por proveedor alterna entre Costo USD, Costo MXN y Costo neto; Costo USD es la selección inicial.
 - Productos recibidos inicia en Costo USD y conserva sus tres modos de valuación.
 - Las columnas Recibidas pendientes y Faltantes mes conservan la valuación seleccionada y forman parte del total general.
+- La columna Recibidas otros meses muestra las entradas de la cohorte cuya fecha efectiva de recepción cae después del rango consultado, incluida su valuación y total general.
 
 ## Dependencias
 
@@ -157,6 +158,7 @@ Versión preparada para producción en Odoo 18.
 20. Marcar una orden como Pagada y comprobar que deje de consumir crédito.
 21. Cubrir toda la mercancía de una compra internacional y comprobar que quede Pagada aunque Logística o Importación conserven saldo histórico.
 22. Registrar USD 30 sin OC para un proveedor con USD 100 de deuda y comprobar que el tablero y el reporte completo muestren USD 70 netos.
+23. Recibir parcialmente una OC en un mes y completar o sobre-recibir en el siguiente; comprobar que las entradas posteriores aparezcan en Recibidas otros meses según su fecha efectiva.
 
 ## Limitaciones deliberadas de V1
 

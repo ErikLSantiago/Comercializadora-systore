@@ -1223,10 +1223,14 @@ class SystoreSupplyDashboard(models.AbstractModel):
             ("date", "<", receipt_period["utc_end"]),
         ])
         received_products = defaultdict(lambda: {
-            "gross": 0.0, "returned": 0.0, "line_ids": set(),
+            "gross": 0.0, "returned": 0.0, "other_months": 0.0,
+            "line_ids": set(),
             "supplier_usd_gross": 0.0, "supplier_usd_returned": 0.0,
+            "supplier_usd_other_months": 0.0,
             "supplier_mxn_gross": 0.0, "supplier_mxn_returned": 0.0,
+            "supplier_mxn_other_months": 0.0,
             "net_cost_mxn_gross": 0.0, "net_cost_mxn_returned": 0.0,
+            "net_cost_mxn_other_months": 0.0,
             "has_international": False, "has_national": False,
         })
         PurchaseSnapshot = self.env["systore.supply.purchase.line"]
@@ -1359,9 +1363,20 @@ class SystoreSupplyDashboard(models.AbstractModel):
                     qualifying_orders.mapped("name"),
                 ),
             ])
+            other_month_receipt_moves = StockMove.search([
+                ("company_id", "=", company.id),
+                ("state", "=", "done"),
+                ("location_id.usage", "=", "supplier"),
+                ("location_dest_id.usage", "=", "internal"),
+                ("date", ">=", receipt_period["utc_end"]),
+                "|",
+                ("purchase_line_id.order_id", "in", qualifying_orders.ids),
+                ("picking_id.origin", "in", qualifying_orders.mapped("name")),
+            ])
         else:
             receipt_moves = StockMove.browse()
             return_moves = StockMove.browse()
+            other_month_receipt_moves = StockMove.browse()
 
         received_by_line = defaultdict(float)
         returned_by_line = defaultdict(float)
@@ -1401,6 +1416,35 @@ class SystoreSupplyDashboard(models.AbstractModel):
                         raw_qty, purchase_line.product_uom
                     )
                 received_by_line[purchase_line.id] += raw_qty
+
+        # Estas entradas pertenecen a la misma cohorte de OC, pero su fecha
+        # efectiva de recepción cae después del rango consultado. Se conservan
+        # separadas de las recepciones brutas del periodo.
+        for move in other_month_receipt_moves:
+            purchase_line, order, partner = move_purchase_data(move)
+            if (
+                not order
+                or order not in qualifying_orders
+                or not partner
+                or (product_ids and move.product_id.id not in product_ids)
+                or not move_matches_filters(move, partner, order)
+            ):
+                continue
+            qty, supplier_usd, supplier_mxn, net_cost_mxn, international = (
+                move_quantities_and_costs(move, purchase_line, order)
+            )
+            values = received_products[(partner.id, move.product_id.id)]
+            values["partner_name"] = partner.display_name
+            values["name"] = move.product_id.display_name
+            values["sku"] = move.product_id.default_code or ""
+            values["other_months"] += qty
+            values["supplier_usd_other_months"] += supplier_usd
+            values["supplier_mxn_other_months"] += supplier_mxn
+            values["net_cost_mxn_other_months"] += net_cost_mxn
+            values["has_international"] |= international
+            values["has_national"] |= bool(order and not international)
+            if purchase_line:
+                values["line_ids"].add(purchase_line.id)
 
         # Una sola recepción real califica la OC. Desde ese momento, "Solicitadas"
         # representa todas sus líneas, incluso las que aún no tienen recepción.
@@ -1455,12 +1499,13 @@ class SystoreSupplyDashboard(models.AbstractModel):
 
         received_statuses = (
             "ordered", "gross", "returned", "net", "pending",
-            "received_pending", "month_missing",
+            "received_pending", "other_months", "month_missing",
         )
         received_by_supplier = defaultdict(lambda: {
             "name": "", "ordered": 0.0, "gross": 0.0,
             "returned": 0.0, "net": 0.0, "pending": 0.0,
-            "received_pending": 0.0, "month_missing": 0.0,
+            "received_pending": 0.0, "other_months": 0.0,
+            "month_missing": 0.0,
             "supplier_cost_usd": 0.0, "supplier_cost_mxn": 0.0,
             "net_cost_mxn": 0.0,
             "has_international": False, "has_national": False,
@@ -1598,6 +1643,12 @@ class SystoreSupplyDashboard(models.AbstractModel):
                     "cost_mxn": received_pending_cost_mxn,
                     "cost_net": received_pending_cost_net,
                 },
+                "other_months": {
+                    "qty": values["other_months"],
+                    "cost_usd": values["supplier_usd_other_months"],
+                    "cost_mxn": values["supplier_mxn_other_months"],
+                    "cost_net": values["net_cost_mxn_other_months"],
+                },
                 "month_missing": {
                     "qty": month_missing,
                     "cost_usd": month_missing_cost_usd,
@@ -1616,6 +1667,7 @@ class SystoreSupplyDashboard(models.AbstractModel):
                 "net": net,
                 "pending": pending,
                 "received_pending": received_pending,
+                "other_months": values["other_months"],
                 "month_missing": month_missing,
                 "supplier_cost_usd": supplier_cost_usd,
                 "supplier_cost_mxn": supplier_cost_mxn,
@@ -1645,6 +1697,7 @@ class SystoreSupplyDashboard(models.AbstractModel):
                 "net": values["net"],
                 "pending": values["pending"],
                 "received_pending": values["received_pending"],
+                "other_months": values["other_months"],
                 "month_missing": values["month_missing"],
                 "supplier_cost_usd": values["supplier_cost_usd"],
                 "supplier_cost_mxn": values["supplier_cost_mxn"],
@@ -1661,7 +1714,8 @@ class SystoreSupplyDashboard(models.AbstractModel):
         received_totals = {
             "ordered": 0.0, "gross": 0.0, "returned": 0.0,
             "net": 0.0, "pending": 0.0,
-            "received_pending": 0.0, "month_missing": 0.0,
+            "received_pending": 0.0, "other_months": 0.0,
+            "month_missing": 0.0,
             "is_international": False,
             "values": {
                 status: {
