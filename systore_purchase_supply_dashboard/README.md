@@ -104,6 +104,8 @@ Versión preparada para producción en Odoo 18.
 - Una orden marcada manualmente como Pagada no aporta saldo pendiente a la trazabilidad ni al tablero.
 - La captura visible de abonos se limita temporalmente a Mercancía; los registros históricos de Logística e Importación se conservan ocultos.
 - Los abonos de Mercancía pueden eliminarse para corregir errores operativos; el saldo y el estado se recalculan al eliminar.
+- Los pagos de Mercancía pueden capturarse sin OC como **Saldo a favor** y asignarse después a una orden del mismo proveedor y compañía.
+- Mientras permanezca sin OC, el saldo a favor se netea contra la deuda histórica del proveedor según la moneda y la fecha de pago, y aparece como línea independiente en el reporte completo.
 - Los días de crédito son naturales y se calculan como la diferencia entre Inicio de crédito y Vencimiento crédito, sin mover fines de semana o festivos.
 - La línea autorizada del proveedor no determina la condición de la compra; cada OC puede confirmarse como Sin definir y clasificarse posteriormente como Contado o Crédito.
 - Una compra de Contado continúa en la deuda operativa si está pendiente, pero no consume la línea de crédito.
@@ -154,6 +156,7 @@ Versión preparada para producción en Odoo 18.
 19. Capturar distintos inicios y vencimientos por orden y verificar el cálculo de días naturales.
 20. Marcar una orden como Pagada y comprobar que deje de consumir crédito.
 21. Cubrir toda la mercancía de una compra internacional y comprobar que quede Pagada aunque Logística o Importación conserven saldo histórico.
+22. Registrar USD 30 sin OC para un proveedor con USD 100 de deuda y comprobar que el tablero y el reporte completo muestren USD 70 netos.
 
 ## Limitaciones deliberadas de V1
 

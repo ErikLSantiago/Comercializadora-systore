@@ -6,18 +6,26 @@ class SystorePurchasePayment(models.Model):
     _name = "systore.purchase.payment"
     _description = "Pago manual de compra"
     _order = "payment_date desc, id desc"
+    _check_company_auto = True
 
     purchase_order_id = fields.Many2one(
         "purchase.order",
         string="Orden de compra",
-        required=True,
-        ondelete="cascade",
+        ondelete="set null",
         index=True,
+        check_company=True,
+        help=(
+            "Puede dejarse vacía para registrar un saldo a favor y asignarse "
+            "posteriormente a una orden de compra."
+        ),
     )
     company_id = fields.Many2one(
-        related="purchase_order_id.company_id",
+        "res.company",
+        string="Compañía",
+        required=True,
+        default=lambda self: self.env.company,
         store=True,
-        readonly=True,
+        index=True,
     )
     currency_id = fields.Many2one(
         related="company_id.currency_id",
@@ -34,6 +42,17 @@ class SystorePurchasePayment(models.Model):
         "res.partner",
         string="Beneficiario",
         required=True,
+        check_company=True,
+    )
+    application_status = fields.Selection(
+        [
+            ("unapplied", "Saldo a favor"),
+            ("applied", "Aplicado a OC"),
+        ],
+        string="Aplicación",
+        compute="_compute_application_status",
+        store=True,
+        index=True,
     )
     concept = fields.Selection(
         [
@@ -76,12 +95,20 @@ class SystorePurchasePayment(models.Model):
     reference = fields.Char(string="Referencia")
     notes = fields.Text(string="Notas")
 
+    @api.depends("purchase_order_id")
+    def _compute_application_status(self):
+        for payment in self:
+            payment.application_status = (
+                "applied" if payment.purchase_order_id else "unapplied"
+            )
+
     @api.onchange("purchase_order_id", "concept")
     def _onchange_purchase_or_concept(self):
         for payment in self:
             order = payment.purchase_order_id
             if not order:
                 continue
+            payment.company_id = order.company_id
             if payment.concept == "shipping" and order.company_id.x_vendor_shipping_id:
                 payment.partner_id = order.company_id.x_vendor_shipping_id
             elif payment.concept == "import" and order.company_id.x_vendor_import_id:
@@ -110,6 +137,11 @@ class SystorePurchasePayment(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if vals.get("purchase_order_id"):
+                order = self.env["purchase.order"].browse(
+                    vals["purchase_order_id"]
+                )
+                vals["company_id"] = order.company_id.id
             if vals.get("payment_currency") == "usd":
                 vals["amount_mxn"] = (
                     (vals.get("amount_usd") or 0.0)
@@ -118,6 +150,10 @@ class SystorePurchasePayment(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        if vals.get("purchase_order_id"):
+            vals = dict(vals)
+            order = self.env["purchase.order"].browse(vals["purchase_order_id"])
+            vals["company_id"] = order.company_id.id
         usd_fields = {"payment_currency", "amount_usd", "exchange_rate"}
         if not usd_fields.intersection(vals):
             return super().write(vals)
@@ -142,6 +178,22 @@ class SystorePurchasePayment(models.Model):
                     raise ValidationError("El tipo de cambio debe ser mayor a cero.")
             if payment.amount_mxn == 0:
                 raise ValidationError("El monto pagado en MXN no puede ser cero.")
+
+    @api.constrains("purchase_order_id", "partner_id", "concept")
+    def _check_merchandise_order_partner(self):
+        for payment in self:
+            order = payment.purchase_order_id
+            if (
+                order
+                and payment.concept == "merchandise"
+                and payment.partner_id.commercial_partner_id
+                != order.partner_id.commercial_partner_id
+            ):
+                raise ValidationError(
+                    "Un saldo a favor sólo puede aplicarse a una orden de compra "
+                    "del mismo proveedor."
+                )
+
 
 class PurchaseOrder(models.Model):
     _inherit = "purchase.order"
@@ -708,6 +760,7 @@ class PurchaseOrder(models.Model):
             ],
             "context": {
                 "default_purchase_order_id": self.id,
+                "default_company_id": self.company_id.id,
                 "default_partner_id": self.partner_id.id,
                 "default_concept": "merchandise",
                 "default_payment_currency": (

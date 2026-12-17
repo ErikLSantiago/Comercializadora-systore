@@ -1,5 +1,13 @@
 # Historial de cambios
 
+## 18.0.1.9.19
+
+- Los pagos manuales pueden registrarse sin una orden de compra como saldos a favor del beneficiario.
+- Un saldo a favor conserva compañía, moneda, fecha, importe y referencia, y puede asignarse posteriormente a una orden del mismo proveedor y compañía.
+- Los saldos a favor sin OC se descuentan de la deuda histórica del proveedor según su moneda y fecha de pago; por ejemplo, USD 100 de deuda menos USD 30 a favor muestran USD 70 netos.
+- El reporte completo incorpora cada saldo a favor como una línea independiente para conciliar el neteo del tablero.
+- La lista de pagos identifica los saldos a favor y agrega filtros para separar movimientos sin aplicar y pagos ya aplicados a una OC.
+
 ## 18.0.1.9.18
 
 - Los pagos manuales aceptan importes negativos en MXN y USD para registrar devoluciones, reversiones o cargos adicionales conservando el histórico.

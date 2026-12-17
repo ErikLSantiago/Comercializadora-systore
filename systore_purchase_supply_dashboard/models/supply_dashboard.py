@@ -287,6 +287,30 @@ class SystoreSupplyDashboard(models.AbstractModel):
         return advances
 
     @api.model
+    def _historical_unapplied_payments(
+        self, company, cutoff_date, supplier_id=None, supplier_type=None,
+    ):
+        """Return supplier credits that have not been assigned to a PO yet."""
+        domain = [
+            ("company_id", "=", company.id),
+            ("purchase_order_id", "=", False),
+            ("concept", "=", "merchandise"),
+            ("payment_date", "<=", cutoff_date),
+        ]
+        if supplier_id:
+            domain.append(("partner_id", "=", supplier_id))
+        payments = self.env["systore.purchase.payment"].search(domain)
+        if supplier_type == "international":
+            payments = payments.filtered(
+                lambda payment: payment.payment_currency == "usd"
+            )
+        elif supplier_type == "national":
+            payments = payments.filtered(
+                lambda payment: payment.payment_currency == "mxn"
+            )
+        return payments
+
+    @api.model
     def _historical_debt_positions(
         self, company, cutoff_date, warehouse_id=None, channel=None,
         supplier_id=None, supplier_type=None,
@@ -348,6 +372,26 @@ class SystoreSupplyDashboard(models.AbstractModel):
             debt["mxn"] -= advance["amount_mxn"]
             debt["usd"] -= advance["amount_usd"]
             debt["order_ids"].add(advance["order"].id)
+
+        unapplied_payments = self._historical_unapplied_payments(
+            company,
+            cutoff_date,
+            supplier_id=supplier_id,
+            supplier_type=supplier_type,
+        )
+        for payment in unapplied_payments:
+            sector = (
+                "international"
+                if payment.payment_currency == "usd" else "national"
+            )
+            partner = payment.partner_id
+            debt = grouped[sector][partner.id]
+            debt["name"] = partner.display_name
+            debt["paid_mxn"] += payment.amount_mxn
+            debt["mxn"] -= payment.amount_mxn
+            if sector == "international":
+                debt["paid_usd"] += payment.amount_usd
+                debt["usd"] -= payment.amount_usd
         return grouped
 
     @api.model
@@ -571,6 +615,48 @@ class SystoreSupplyDashboard(models.AbstractModel):
             payments = merchandise_payments(order)
             if payments:
                 append_payment_rows(order, payments, "advance")
+
+        unapplied_payments = self._historical_unapplied_payments(
+            self.env.company,
+            cutoff_date,
+            supplier_id=selected_supplier_id,
+            supplier_type=sector,
+        )
+        for payment in unapplied_payments:
+            payment_usd = (
+                payment.amount_usd
+                if payment.payment_currency == "usd" else 0.0
+            )
+            payment_mxn = payment.amount_mxn or 0.0
+            rows.append({
+                "company_id": self.env.company.id,
+                "usd_currency_id": usd_currency.id,
+                "cutoff_date": cutoff_date,
+                "debt_date": payment.payment_date,
+                "debt_date_source": "payment",
+                "line_type": "unapplied",
+                "sector": sector,
+                "supplier_id": payment.partner_id.id,
+                "purchase_order_id": False,
+                "purchase_order_name": "",
+                "supplier_reference": "",
+                "purchase_line_id": False,
+                "product_id": False,
+                "internal_reference": "",
+                "payment_reference": payment.reference or "",
+                "ordered_qty": 0.0,
+                "received_qty": 0.0,
+                "pending_qty": 0.0,
+                "effective_exchange_rate": (
+                    payment_mxn / payment_usd if payment_usd else 0.0
+                ),
+                "total_usd": 0.0,
+                "paid_usd": payment_usd,
+                "balance_usd": -payment_usd,
+                "total_mxn": 0.0,
+                "paid_mxn": payment_mxn,
+                "balance_mxn": -payment_mxn,
+            })
         report_lines = (
             self.env["systore.supply.debt.report"].create(rows)
             if rows else self.env["systore.supply.debt.report"].browse()

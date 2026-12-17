@@ -252,10 +252,16 @@
         <field name="name">systore.purchase.payment.list</field>
         <field name="model">systore.purchase.payment</field>
         <field name="arch" type="xml">
-            <list delete="1" decoration-warning="amount_mxn &lt; 0">
+            <list delete="1"
+                  decoration-info="application_status == 'unapplied'"
+                  decoration-warning="amount_mxn &lt; 0">
                 <field name="payment_date"/>
+                <field name="application_status" widget="badge"
+                       decoration-info="application_status == 'unapplied'"
+                       decoration-success="application_status == 'applied'"/>
                 <field name="purchase_order_id"/>
                 <field name="partner_id"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
                 <field name="payment_currency"/>
                 <field name="currency_id" column_invisible="True"/>
                 <field name="amount_usd" optional="show" sum="Total USD"/>
@@ -274,9 +280,16 @@
             <form>
                 <sheet>
                     <group>
-                        <field name="purchase_order_id"/>
+                        <field name="application_status" widget="badge" readonly="1"
+                               decoration-info="application_status == 'unapplied'"
+                               decoration-success="application_status == 'applied'"/>
+                        <field name="company_id"
+                               readonly="purchase_order_id"/>
                         <field name="payment_date"/>
                         <field name="partner_id"/>
+                        <field name="purchase_order_id"
+                               domain="[('company_id', '=', company_id), ('partner_id', '=', partner_id)]"
+                               options="{'no_create': True}"/>
                         <field name="payment_currency"/>
                         <field name="currency_id" invisible="1"/>
                         <field name="amount_usd" invisible="payment_currency != 'usd'" required="payment_currency == 'usd'"/>
@@ -290,11 +303,33 @@
         </field>
     </record>
 
+    <record id="view_purchase_payment_search" model="ir.ui.view">
+        <field name="name">systore.purchase.payment.search</field>
+        <field name="model">systore.purchase.payment</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="purchase_order_id"/>
+                <field name="partner_id"/>
+                <field name="reference"/>
+                <filter name="unapplied" string="Saldos a favor"
+                        domain="[('purchase_order_id', '=', False)]"/>
+                <filter name="applied" string="Aplicados a OC"
+                        domain="[('purchase_order_id', '!=', False)]"/>
+                <separator/>
+                <filter name="group_application" string="Aplicación"
+                        context="{'group_by': 'application_status'}"/>
+                <filter name="group_partner" string="Beneficiario"
+                        context="{'group_by': 'partner_id'}"/>
+            </search>
+        </field>
+    </record>
+
     <record id="action_purchase_payments" model="ir.actions.act_window">
         <field name="name">Pagos manuales</field>
         <field name="res_model">systore.purchase.payment</field>
         <field name="view_mode">list,form</field>
         <field name="view_id" ref="view_purchase_payment_list"/>
+        <field name="search_view_id" ref="view_purchase_payment_search"/>
         <field name="domain">[('concept', '=', 'merchandise')]</field>
         <field name="context">{'default_concept': 'merchandise'}</field>
     </record>

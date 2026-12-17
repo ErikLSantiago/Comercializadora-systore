@@ -31,6 +31,7 @@ class SystoreSupplyDebtReport(models.TransientModel):
             ("debt", "Orden de compra"),
             ("payment", "Pago"),
             ("advance", "Anticipo"),
+            ("unapplied", "Saldo a favor"),
         ],
         string="Tipo de registro",
         required=True,
@@ -47,19 +48,19 @@ class SystoreSupplyDebtReport(models.TransientModel):
         "res.partner", string="Proveedor", required=True, readonly=True
     )
     purchase_order_id = fields.Many2one(
-        "purchase.order", string="Orden de compra", required=True, readonly=True
+        "purchase.order", string="Orden de compra", readonly=True
     )
     purchase_order_name = fields.Char(
-        string="Número de orden de compra", required=True, readonly=True
+        string="Número de orden de compra", readonly=True
     )
     supplier_reference = fields.Char(
         string="Referencia de proveedor", readonly=True
     )
     purchase_line_id = fields.Many2one(
-        "purchase.order.line", string="Línea de compra", required=True, readonly=True
+        "purchase.order.line", string="Línea de compra", readonly=True
     )
     product_id = fields.Many2one(
-        "product.product", string="Producto", required=True, readonly=True
+        "product.product", string="Producto", readonly=True
     )
     internal_reference = fields.Char(
         string="Referencia interna", readonly=True
