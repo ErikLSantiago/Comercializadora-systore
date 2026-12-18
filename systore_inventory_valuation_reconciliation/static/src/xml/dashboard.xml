@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="systore_inventory_valuation_reconciliation.Dashboard">
+        <div class="o_invrec_dashboard">
+            <div class="o_invrec_header">
+                <div>
+                    <h1>Conciliación de inventario</h1>
+                    <p>Historial de movimientos costeado con el code Lote/PO + SKU.</p>
+                </div>
+                <button class="btn btn-outline-primary"
+                        t-on-click="() => this.openDetails(['vendor_entry','customer_exit','customer_return','vendor_return','transfer_in','transfer_out','other_entry','other_exit'])">
+                    Ver historial costeado
+                </button>
+            </div>
+
+            <div class="o_invrec_filters">
+                <div class="o_invrec_quick">
+                    <button class="btn btn-light" t-on-click="setPreviousMonth">Mes anterior</button>
+                    <button class="btn btn-light" t-on-click="setCurrentMonth">Mes actual</button>
+                </div>
+                <label>Desde
+                    <input type="date" t-model="state.filters.date_from"/>
+                </label>
+                <label>Hasta
+                    <input type="date" t-model="state.filters.date_to"/>
+                </label>
+                <button class="btn btn-primary" t-on-click="applyDates">Aplicar fechas</button>
+                <div class="o_invrec_warehouse_filter">
+                    <button class="btn btn-light o_invrec_warehouse_trigger"
+                            t-on-click="() => state.warehouseMenu = !state.warehouseMenu">
+                        <i class="fa fa-building-o"/>
+                        <t t-esc="warehouseLabel()"/>
+                        <i class="fa fa-caret-down"/>
+                    </button>
+                    <div t-if="state.warehouseMenu" class="o_invrec_warehouse_menu">
+                        <label t-foreach="state.data.filters.warehouses" t-as="warehouse" t-key="warehouse.id">
+                            <input type="checkbox"
+                                   t-att-checked="isWarehouseSelected(warehouse.id)"
+                                   t-on-change="() => this.toggleWarehouse(warehouse.id)"/>
+                            <span t-esc="warehouse.name"/>
+                        </label>
+                        <button class="btn btn-link btn-sm" t-on-click="selectAllWarehouses">Seleccionar todos</button>
+                    </div>
+                </div>
+            </div>
+
+            <div t-if="state.loading" class="o_invrec_loading">
+                <i class="fa fa-spinner fa-spin"/> Calculando inventario por lote y PO…
+            </div>
+
+            <t t-if="!state.loading">
+                <div class="o_invrec_flow">
+                    <button class="o_invrec_card opening" t-on-click="() => this.openDetails(['opening'])">
+                        <span>Inventario inicial</span>
+                        <strong t-esc="money(state.data.kpis.opening)"/>
+                        <small>Cierre inmediato anterior al periodo</small>
+                    </button>
+                    <div class="o_invrec_operator">+</div>
+                    <button class="o_invrec_card incoming" t-on-click="() => this.openDetails(['vendor_entry'])">
+                        <span>Entradas brutas de proveedores</span>
+                        <strong t-esc="money(state.data.kpis.vendor_entries)"/>
+                        <small><t t-esc="number(state.data.quantities.vendor_entry)"/> piezas recibidas</small>
+                    </button>
+                    <div class="o_invrec_operator">−</div>
+                    <button class="o_invrec_card outgoing" t-on-click="() => this.openDetails(['customer_exit'])">
+                        <span>Salidas brutas a clientes</span>
+                        <strong t-esc="money(state.data.kpis.customer_outputs)"/>
+                        <small><t t-esc="number(state.data.quantities.customer_exit)"/> piezas entregadas</small>
+                    </button>
+                    <div class="o_invrec_operator">=</div>
+                    <button class="o_invrec_card closing" t-on-click="() => this.openDetails(['closing'])">
+                        <span>Inventario final</span>
+                        <strong t-esc="money(state.data.kpis.closing)"/>
+                        <small>Al final del último día seleccionado</small>
+                    </button>
+                </div>
+
+                <div class="o_invrec_checks">
+                    <div>
+                        <span>Cierre calculado con todos los movimientos</span>
+                        <strong t-esc="money(state.data.kpis.calculated_closing)"/>
+                    </div>
+                    <div t-att-class="'o_invrec_difference ' + (Math.abs(state.data.kpis.difference || 0) &lt; 0.01 ? 'is-ok' : 'is-alert')">
+                        <span>Diferencia</span>
+                        <strong t-esc="money(state.data.kpis.difference)"/>
+                    </div>
+                    <button class="o_invrec_issue" t-on-click="() => this.openDetails(['opening','vendor_entry','customer_exit','customer_return','vendor_return','transfer_in','transfer_out','other_entry','other_exit','closing'])">
+                        <span>Codes sin reconocer</span>
+                        <strong t-esc="state.data.kpis.unrecognized || 0"/>
+                    </button>
+                </div>
+
+                <div class="o_invrec_supporting o_invrec_supporting_main">
+                    <button t-on-click="() => this.openDetails(['vendor_entry','vendor_return'])">
+                        <span>Entradas netas de proveedor</span><strong t-esc="money(state.data.kpis.vendor_entries_net)"/>
+                    </button>
+                    <button t-on-click="() => this.openDetails(['vendor_return'])">
+                        <span>Devoluciones a proveedor</span><strong t-esc="money(state.data.kpis.vendor_returns)"/>
+                    </button>
+                    <button t-on-click="() => this.openDetails(['customer_exit'], ['invoiced','partial'])">
+                        <span>Salidas con factura/venta</span><strong t-esc="money(state.data.kpis.customer_outputs_invoiced)"/>
+                    </button>
+                    <button t-on-click="() => this.openDetails(['customer_exit'], ['unbilled','partial'])">
+                        <span>Salidas sin factura</span><strong t-esc="money(state.data.kpis.customer_outputs_unbilled)"/>
+                    </button>
+                    <button t-on-click="() => this.openDetails(['customer_return'])">
+                        <span>Devoluciones de clientes</span><strong t-esc="money(state.data.kpis.customer_returns)"/>
+                    </button>
+                    <button t-on-click="() => this.openDetails(['customer_exit','customer_return'])">
+                        <span>Salidas netas</span><strong t-esc="money(state.data.kpis.customer_outputs_net)"/>
+                    </button>
+                </div>
+
+                <div class="o_invrec_supporting o_invrec_supporting_secondary">
+                    <button t-on-click="() => this.openDetails(['transfer_in','transfer_out'])">
+                        <span>Traspasos netos del perímetro</span>
+                        <strong t-esc="money(state.data.kpis.transfer_in - state.data.kpis.transfer_out)"/>
+                    </button>
+                    <button t-on-click="() => this.openDetails(['other_entry','other_exit'])">
+                        <span>Otros movimientos netos</span>
+                        <strong t-esc="money(state.data.kpis.other_entries - state.data.kpis.other_outputs)"/>
+                    </button>
+                </div>
+
+                <div class="o_invrec_grid">
+                    <section class="o_invrec_panel">
+                        <div class="o_invrec_panel_title">
+                            <h2>Movimientos por almacén</h2>
+                            <span>Solo almacenes incluidos en el filtro</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead><tr><th>Almacén</th><th>Entradas</th><th>Salidas</th><th>Otros netos</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="state.data.warehouse_breakdown" t-as="row" t-key="row.id">
+                                        <td t-esc="row.name"/>
+                                        <td t-esc="money(row.entries)"/>
+                                        <td t-esc="money(row.outputs)"/>
+                                        <td t-esc="money(row.returns - row.vendor_returns + row.other_net)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <section class="o_invrec_panel">
+                        <div class="o_invrec_panel_title">
+                            <h2>Productos con mayor movimiento</h2>
+                            <span>Entradas y salidas costeadas por PO + SKU</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead><tr><th>Producto</th><th>Entradas</th><th>Salidas</th><th>Neto</th></tr></thead>
+                                <tbody>
+                                    <tr t-foreach="state.data.product_breakdown" t-as="row" t-key="row.id">
+                                        <td t-esc="row.name"/>
+                                        <td t-esc="money(row.entries)"/>
+                                        <td t-esc="money(row.outputs)"/>
+                                        <td t-esc="money(row.net)"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

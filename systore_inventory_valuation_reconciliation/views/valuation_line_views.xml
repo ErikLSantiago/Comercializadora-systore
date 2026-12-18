@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_inventory_valuation_line_search" model="ir.ui.view">
+        <field name="name">systore.inventory.valuation.line.search</field>
+        <field name="model">systore.inventory.valuation.line</field>
+        <field name="arch" type="xml">
+            <search string="Detalle de conciliación">
+                <field name="code"/>
+                <field name="product_id"/>
+                <field name="lot_id"/>
+                <field name="purchase_order_id"/>
+                <field name="warehouse_id"/>
+                <field name="movement_type"/>
+                <field name="recognition_state"/>
+                <field name="billing_state"/>
+                <filter string="Sin reconocer" name="unrecognized" domain="[('recognition_state', '!=', 'ok')]"/>
+                <group expand="0" string="Agrupar por">
+                    <filter string="Tipo" name="group_type" context="{'group_by': 'movement_type'}"/>
+                    <filter string="Almacén" name="group_warehouse" context="{'group_by': 'warehouse_id'}"/>
+                    <filter string="Producto" name="group_product" context="{'group_by': 'product_id'}"/>
+                    <filter string="Lote / PO" name="group_lot" context="{'group_by': 'lot_id'}"/>
+                    <filter string="Reconocimiento" name="group_recognition" context="{'group_by': 'recognition_state'}"/>
+                    <filter string="Facturación" name="group_billing" context="{'group_by': 'billing_state'}"/>
+                    <filter string="Mes" name="group_month" context="{'group_by': 'movement_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_inventory_valuation_line_list" model="ir.ui.view">
+        <field name="name">systore.inventory.valuation.line.list</field>
+        <field name="model">systore.inventory.valuation.line</field>
+        <field name="arch" type="xml">
+            <list string="Historial de movimientos costeado" create="0" edit="0" delete="0"
+                  decoration-success="recognition_state == 'ok'"
+                  decoration-warning="recognition_state != 'ok'">
+                <field name="movement_date"/>
+                <field name="movement_type"/>
+                <field name="warehouse_id"/>
+                <field name="product_id"/>
+                <field name="sku"/>
+                <field name="lot_id"/>
+                <field name="code"/>
+                <field name="quantity" sum="Cantidad"/>
+                <field name="unit_cost"/>
+                <field name="total_value" sum="Valor"/>
+                <field name="billing_state" optional="show"/>
+                <field name="invoiced_quantity" optional="hide" sum="Facturadas"/>
+                <field name="unbilled_quantity" optional="hide" sum="Sin factura"/>
+                <field name="invoiced_cost" optional="hide" sum="Costo facturado"/>
+                <field name="unbilled_cost" optional="hide" sum="Costo sin factura"/>
+                <field name="recognition_state"/>
+                <field name="purchase_order_id"/>
+                <field name="sale_order_id" optional="hide"/>
+                <field name="invoice_id" optional="hide"/>
+                <field name="picking_id" optional="show"/>
+                <field name="location_id" optional="hide"/>
+                <field name="location_dest_id" optional="hide"/>
+                <field name="note" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_inventory_valuation_line_form" model="ir.ui.view">
+        <field name="name">systore.inventory.valuation.line.form</field>
+        <field name="model">systore.inventory.valuation.line</field>
+        <field name="arch" type="xml">
+            <form string="Movimiento costeado" create="0" edit="0" delete="0">
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="movement_date"/>
+                            <field name="movement_type"/>
+                            <field name="warehouse_id"/>
+                            <field name="source_warehouse_id"/>
+                            <field name="destination_warehouse_id"/>
+                            <field name="location_id"/>
+                            <field name="location_dest_id"/>
+                        </group>
+                        <group>
+                            <field name="product_id"/>
+                            <field name="sku"/>
+                            <field name="lot_id"/>
+                            <field name="code"/>
+                            <field name="quantity"/>
+                            <field name="unit_cost"/>
+                            <field name="total_value"/>
+                            <field name="billing_state"/>
+                            <field name="invoiced_quantity"/>
+                            <field name="unbilled_quantity"/>
+                            <field name="invoiced_cost"/>
+                            <field name="unbilled_cost"/>
+                        </group>
+                    </group>
+                    <group string="Origen del costo">
+                        <field name="recognition_state"/>
+                        <field name="purchase_order_id"/>
+                        <field name="purchase_line_id"/>
+                        <field name="vendor_id"/>
+                        <field name="note"/>
+                        <field name="sale_order_id"/>
+                        <field name="invoice_id"/>
+                    </group>
+                    <group string="Documento de inventario">
+                        <field name="stock_move_line_id"/>
+                        <field name="picking_id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_inventory_valuation_line_pivot" model="ir.ui.view">
+        <field name="name">systore.inventory.valuation.line.pivot</field>
+        <field name="model">systore.inventory.valuation.line</field>
+        <field name="arch" type="xml">
+            <pivot string="Conciliación de inventario">
+                <field name="movement_type" type="row"/>
+                <field name="warehouse_id" type="row"/>
+                <field name="movement_date" interval="month" type="col"/>
+                <field name="total_value" type="measure"/>
+                <field name="quantity" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_inventory_valuation_line_graph" model="ir.ui.view">
+        <field name="name">systore.inventory.valuation.line.graph</field>
+        <field name="model">systore.inventory.valuation.line</field>
+        <field name="arch" type="xml">
+            <graph string="Movimientos costeados" type="bar">
+                <field name="movement_type"/>
+                <field name="total_value" type="measure"/>
+            </graph>
+        </field>
+    </record>
+</odoo>
