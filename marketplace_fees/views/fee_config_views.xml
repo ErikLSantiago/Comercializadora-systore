@@ -9,17 +9,16 @@
                 <field name="channel_ref" column_invisible="1"/>
                 <field name="category_id" options="{'no_create': True}"/>
                 <field name="preview_currency_id" column_invisible="1"/>
-                <field name="preview_price" string="Precio actual"/>
                 <field name="average_cost"/>
-                <field name="applied_shipping" optional="hide"/>
+                <field name="applied_shipping"/>
                 <field name="applied_target"/>
                 <field name="suggested_price" invisible="suggestion_status != 'ok'" decoration-bf="True"/>
+                <field name="applied_commission"/>
+                <field name="preview_commission" invisible="suggestion_status != 'ok'"/>
+                <field name="applied_retention"/>
+                <field name="preview_retention" invisible="suggestion_status != 'ok'"/>
                 <field name="suggested_profit" invisible="suggestion_status != 'ok'"/>
                 <field name="suggestion_status" invisible="suggestion_status == 'ok'"/>
-                <field name="applied_commission"/>
-                <field name="preview_commission" string="Comisión actual"/>
-                <field name="applied_retention"/>
-                <field name="preview_retention" string="Retención actual"/>
                 <field name="commission_percent" string="Comisión individual (%)" invisible="category_id" optional="hide"/>
                 <field name="retention_percent" invisible="category_id" optional="hide"/>
                 <field name="target_percent" invisible="category_id" optional="hide"/>
@@ -48,17 +47,16 @@
                 </group>
                 <group string="Estimación por unidad">
                     <field name="preview_currency_id" invisible="1"/>
-                    <field name="preview_price" string="Precio actual"/>
                     <field name="average_cost"/>
                     <field name="applied_shipping"/>
                     <field name="applied_target"/>
                     <field name="suggested_price" invisible="suggestion_status != 'ok'"/>
+                    <field name="applied_commission"/>
+                    <field name="preview_commission" invisible="suggestion_status != 'ok'"/>
+                    <field name="applied_retention"/>
+                    <field name="preview_retention" invisible="suggestion_status != 'ok'"/>
                     <field name="suggested_profit" invisible="suggestion_status != 'ok'"/>
                     <field name="suggestion_status" invisible="suggestion_status == 'ok'"/>
-                    <field name="applied_commission"/>
-                    <field name="preview_commission" string="Comisión actual"/>
-                    <field name="applied_retention"/>
-                    <field name="preview_retention" string="Retención actual"/>
                 </group>
             </form>
         </field>
@@ -127,15 +125,14 @@
                         <list>
                             <field name="product_tmpl_id"/>
                             <field name="preview_currency_id" column_invisible="1"/>
-                            <field name="preview_price" string="Precio actual"/>
                             <field name="average_cost"/>
-                            <field name="applied_shipping" optional="hide"/>
+                            <field name="applied_shipping"/>
                             <field name="applied_target"/>
                             <field name="suggested_price" invisible="suggestion_status != 'ok'" decoration-bf="True"/>
+                            <field name="preview_commission" invisible="suggestion_status != 'ok'"/>
+                            <field name="preview_retention" invisible="suggestion_status != 'ok'"/>
                             <field name="suggested_profit" invisible="suggestion_status != 'ok'"/>
                             <field name="suggestion_status" invisible="suggestion_status == 'ok'"/>
-                            <field name="preview_commission" string="Comisión actual"/>
-                            <field name="preview_retention" string="Retención actual"/>
                         </list>
                     </field>
                 </sheet>

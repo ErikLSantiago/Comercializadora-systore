@@ -134,15 +134,15 @@ class ProductMarketplaceFeeConfig(models.Model):
         "marketplace.fee.category", string="Categoría marketplace", ondelete="restrict",
         domain="[('producteca_channel_id', '=', producteca_channel_id)]")
     retention_percent = fields.Float("Retención individual (%)", digits=(16, 4))
-    applied_commission = fields.Float("Comisión (%)", compute="_compute_preview", digits=(16, 2))
-    applied_retention = fields.Float("Retención (%)", compute="_compute_preview", digits=(16, 4))
+    applied_commission = fields.Float("Comisión (%)", compute="_compute_suggestion", digits=(16, 2))
+    applied_retention = fields.Float("Retención (%)", compute="_compute_suggestion", digits=(16, 4))
     preview_currency_id = fields.Many2one("res.currency", related="product_tmpl_id.currency_id")
     preview_price = fields.Monetary(
-        "Precio de venta", currency_field="preview_currency_id", compute="_compute_preview")
+        "Precio sugerido por unidad", currency_field="preview_currency_id", related="suggested_price")
     preview_commission = fields.Monetary(
-        "Comisión estimada", currency_field="preview_currency_id", compute="_compute_preview")
+        "Comisión estimada", currency_field="preview_currency_id", compute="_compute_suggestion")
     preview_retention = fields.Monetary(
-        "Retención estimada", currency_field="preview_currency_id", compute="_compute_preview")
+        "Retención estimada", currency_field="preview_currency_id", compute="_compute_suggestion")
 
     target_percent = fields.Float(
         "Ganancia objetivo (%)", digits=(16, 2), default=0.0,
@@ -194,11 +194,15 @@ class ProductMarketplaceFeeConfig(models.Model):
             row.average_cost = cost
             row.applied_shipping = shipping
             row.applied_target = rate.target_percent
-            status, price, profit = suggest_price(
+            row.applied_commission = rate.commission_percent
+            row.applied_retention = rate.retention_percent
+            status, price, profit, commission, retention = suggest_price(
                 cost, shipping, rate.commission_percent, rate.retention_percent,
                 rate.target_percent, currency.rounding)
             row.suggestion_status = status
             row.suggested_price = price
+            row.preview_commission = commission
+            row.preview_retention = retention
             row.suggested_profit = profit
 
     @api.onchange("producteca_channel_id")
@@ -213,20 +217,6 @@ class ProductMarketplaceFeeConfig(models.Model):
                 raise ValidationError(_("La categoría debe pertenecer al marketplace seleccionado."))
             if not 0 <= row.retention_percent <= 100:
                 raise ValidationError(_("La retención debe estar entre 0 y 100 %."))
-
-    @api.depends("category_id.commission_percent", "category_id.retention_percent",
-                 "commission_percent", "retention_percent", "product_tmpl_id.list_price",
-                 "product_tmpl_id.currency_id")
-    def _compute_preview(self):
-        for row in self:
-            rate = row.category_id or row
-            price = row.product_tmpl_id.list_price
-            currency = row.preview_currency_id or self.env.company.currency_id
-            row.applied_commission = rate.commission_percent
-            row.applied_retention = rate.retention_percent
-            row.preview_price = price
-            row.preview_commission = currency.round(price * rate.commission_percent / 100)
-            row.preview_retention = currency.round(price * rate.retention_percent / 100)
 
     @api.model
     def _get_channel_models(self):

@@ -7,7 +7,7 @@
         <field name="arch" type="xml">
             <xpath expr="//sheet/notebook" position="inside">
                 <page name="marketplace_fees" string="Marketplace Comisiones" groups="base.group_user">
-                    <p class="text-muted">El precio sugerido cubre costo promedio de lote, envío, comisión, retención y ganancia objetivo sobre el costo por unidad. Con 0 % se muestra el punto de equilibrio. El precio actual no se modifica.</p>
+                    <p class="text-muted">La comisión y la retención se calculan sobre el precio sugerido de cada marketplace. La ganancia estimada descuenta ambos importes, el costo promedio de lote y el envío unitario.</p>
                         <field name="marketplace_fee_config_ids" mode="list,form" groups="base.group_user"
                                context="{'default_product_tmpl_id': id,
                                          'list_view_ref': 'marketplace_fees.product_marketplace_fee_config_list',
