@@ -3,16 +3,27 @@
     <record id="res_config_settings_view_form_purchase_recosteo_cost_bills" model="ir.ui.view">
         <field name="name">res.config.settings.view.form.purchase.recosteo.cost.bills</field>
         <field name="model">res.config.settings</field>
-        <field name="inherit_id" ref="base.res_config_settings_view_form"/>
+        <field name="inherit_id" ref="purchase.res_config_settings_view_form_purchase"/>
         <field name="arch" type="xml">
-            <!-- Compatible layout: insert a group inside the standard settings sheet -->
-            <xpath expr="//form" position="inside">
-                <group string="Facturación de costos (Proveedor / Envío / Importación)" name="purchase_recosteo_cost_bills">
-                    <field name="x_vendor_shipping_id" string="Proveedor logístico"/>
-                    <field name="x_product_shipping_id"/>
-                    <field name="x_vendor_import_id" string="Proveedor de importación"/>
-                    <field name="x_product_import_id"/>
-                </group>
+            <xpath expr="//app[@name='purchase']" position="inside">
+                <block title="Facturación de costos" name="purchase_recosteo_cost_bills">
+                    <setting string="Proveedor logístico sugerido"
+                             help="Se propone al crear una orden de compra y puede cambiarse antes de generar la factura de envío.">
+                        <field name="x_vendor_shipping_id" options="{'no_create': True}"/>
+                    </setting>
+                    <setting string="Producto de servicio para envío"
+                             help="Producto de servicio utilizado en la factura agregada de envío para definir cuentas e impuestos.">
+                        <field name="x_product_shipping_id" options="{'no_create': True}"/>
+                    </setting>
+                    <setting string="Proveedor de importación sugerido"
+                             help="Se propone al crear una orden de compra y puede cambiarse antes de generar la factura de importación.">
+                        <field name="x_vendor_import_id" options="{'no_create': True}"/>
+                    </setting>
+                    <setting string="Producto de servicio para importación"
+                             help="Producto de servicio utilizado en la factura agregada de importación para definir cuentas e impuestos.">
+                        <field name="x_product_import_id" options="{'no_create': True}"/>
+                    </setting>
+                </block>
             </xpath>
         </field>
     </record>
