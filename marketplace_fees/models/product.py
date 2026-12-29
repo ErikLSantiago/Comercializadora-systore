@@ -2,6 +2,8 @@
 from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 
+from .pricing import suggest_price
+
 
 class MarketplaceFeeCategory(models.Model):
     _name = "marketplace.fee.category"
@@ -26,6 +28,16 @@ class MarketplaceFeeCategory(models.Model):
         ("valid_rates", "check(commission_percent between 0 and 100 and retention_percent between 0 and 100)",
          "Los porcentajes deben estar entre 0 y 100."),
     ]
+
+    target_percent = fields.Float(
+        "Ganancia objetivo (%)", digits=(16, 2), default=0.0,
+        help="Porcentaje sobre el costo promedio de lote tras comisión, retención y envío. Con 0 % se cubren los costos.")
+
+    @api.constrains("target_percent")
+    def _check_target_percent(self):
+        for record in self:
+            if record.target_percent < 0:
+                raise ValidationError(_("La ganancia objetivo no puede ser negativa."))
 
     @api.constrains("producteca_channel_id")
     def _check_assigned_channel(self):
@@ -131,6 +143,63 @@ class ProductMarketplaceFeeConfig(models.Model):
         "Comisión estimada", currency_field="preview_currency_id", compute="_compute_preview")
     preview_retention = fields.Monetary(
         "Retención estimada", currency_field="preview_currency_id", compute="_compute_preview")
+
+    target_percent = fields.Float(
+        "Ganancia objetivo (%)", digits=(16, 2), default=0.0,
+        help="Porcentaje sobre el costo promedio de lote tras comisión, retención y envío. Con 0 % se cubren los costos.")
+
+    @api.constrains("target_percent")
+    def _check_target_percent(self):
+        for record in self:
+            if record.target_percent < 0:
+                raise ValidationError(_("La ganancia objetivo no puede ser negativa."))
+
+    applied_target = fields.Float(
+        "Ganancia objetivo (%)", compute="_compute_suggestion", digits=(16, 2))
+    average_cost = fields.Monetary(
+        "Costo promedio lote", currency_field="preview_currency_id", compute="_compute_suggestion")
+    applied_shipping = fields.Monetary(
+        "Envío unitario", currency_field="preview_currency_id", compute="_compute_suggestion")
+    suggested_price = fields.Monetary(
+        "Precio sugerido", currency_field="preview_currency_id", compute="_compute_suggestion",
+        help="Precio unitario antes de descuentos, sin añadir impuestos adicionales. No modifica la lista.")
+    suggested_profit = fields.Monetary(
+        "Ganancia estimada", currency_field="preview_currency_id", compute="_compute_suggestion",
+        help="Precio sugerido menos costo por lote, comisión, retención y envío.")
+    suggestion_status = fields.Selection(
+        [("ok", "Disponible"), ("missing", "Sin costo de lote"),
+         ("invalid", "Revisar porcentajes o envío")],
+        string="Estado del cálculo", compute="_compute_suggestion")
+
+    @api.depends_context("company")
+    @api.depends(
+        "product_tmpl_id.po_lot_cost_avg", "product_tmpl_id.company_id", "preview_currency_id",
+        "category_id.commission_percent", "category_id.retention_percent",
+        "category_id.target_percent", "category_id.shipping_cost",
+        "category_id.currency_id", "commission_percent", "retention_percent",
+        "target_percent", "shipping_cost", "currency_id")
+    def _compute_suggestion(self):
+        today = fields.Date.today()
+        for row in self:
+            product = row.product_tmpl_id
+            company = product.company_id or self.env.company
+            currency = row.preview_currency_id or company.currency_id
+            rate = row.category_id or row
+            cost = product.po_lot_cost_avg
+            if cost and company.currency_id != currency:
+                cost = company.currency_id._convert(cost, currency, company, today, round=False)
+            shipping = rate.shipping_cost
+            if shipping and rate.currency_id and rate.currency_id != currency:
+                shipping = rate.currency_id._convert(shipping, currency, company, today)
+            row.average_cost = cost
+            row.applied_shipping = shipping
+            row.applied_target = rate.target_percent
+            status, price, profit = suggest_price(
+                cost, shipping, rate.commission_percent, rate.retention_percent,
+                rate.target_percent, currency.rounding)
+            row.suggestion_status = status
+            row.suggested_price = price
+            row.suggested_profit = profit
 
     @api.onchange("producteca_channel_id")
     def _onchange_channel(self):
