@@ -231,13 +231,8 @@ class SystoreSalesCostLine(models.Model):
     @api.depends('product_id')
     def _compute_product_condition(self):
         for rec in self:
-            product = rec.product_id
-            tmpl = product.product_tmpl_id if product else False
-            is_open_box = False
-            if product and 'systore_is_open_box' in product._fields:
-                is_open_box = bool(product.systore_is_open_box)
-            elif tmpl and 'systore_is_open_box' in tmpl._fields:
-                is_open_box = bool(tmpl.systore_is_open_box)
+            tmpl = rec.product_id.product_tmpl_id
+            is_open_box = tmpl and tmpl._systore_is_box_for_cost()
             rec.product_condition = 'open_box' if is_open_box else 'line'
 
     @api.depends('account_id.code', 'account_id.systore_sales_channel_id')
@@ -412,29 +407,17 @@ class SystoreSalesCostLine(models.Model):
         if not lot or not lot.name:
             return (False, False, False, 0.0, False, '')
         PO = self.env['purchase.order'].sudo()
-        POL = self.env['purchase.order.line'].sudo()
         po = PO.search([('name', '=', lot.name), ('company_id', '=', company.id)], limit=1)
         if not po:
             return (False, False, False, 0.0, False, _('No se encontró OC con nombre = lote %s') % lot.name)
 
-        lookup_product = product
-        discount_factor = 1.0
         tmpl = product.product_tmpl_id
-        if 'systore_is_open_box' in tmpl._fields and tmpl.systore_is_open_box:
-            origin_sku = (tmpl.systore_open_box_origin_sku or '').strip() if 'systore_open_box_origin_sku' in tmpl._fields else ''
-            if origin_sku:
-                origin_product = self.env['product.product'].sudo().with_context(active_test=False).search([
-                    ('default_code', '=', origin_sku),
-                    ('company_id', 'in', [company.id, False]),
-                ], limit=1)
-                if origin_product:
-                    lookup_product = origin_product
-                    discount_factor = 0.85
-
-        pol = POL.search([('order_id', '=', po.id), ('product_id', '=', lookup_product.id)], limit=1)
+        pol, price = tmpl._systore_lot_purchase_cost(product, po)
         if not pol:
+            if tmpl._systore_is_box_for_cost():
+                return (po, False, po.currency_id, 0.0, po.partner_id, _('Open Box: revisa el padre Línea/Nuevo y su línea de compra.'))
             return (po, False, po.currency_id, 0.0, po.partner_id, _('No se encontró línea de OC para el SKU'))
-        return (po, pol, pol.currency_id or po.currency_id, (pol.price_unit or 0.0) * discount_factor, po.partner_id, '')
+        return (po, pol, pol.currency_id or po.currency_id, price, po.partner_id, '')
 
     @api.model
     def _systore_field_display(self, record, field_name):

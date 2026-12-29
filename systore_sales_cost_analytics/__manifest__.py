@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Analítica de ventas',
-    'version': '18.0.1.5.9',
+    'version': '18.0.1.5.10',
     'category': 'Sales/Reporting',
     'summary': 'Analítica consolidada de ventas, devoluciones, costos, margen y trazabilidad por lote.',
     'author': 'Systore',
     'license': 'LGPL-3',
-    'depends': ['web', 'account', 'sale_stock', 'purchase_stock', 'collection_control'],
+    'depends': ['web', 'account', 'sale_stock', 'purchase_stock', 'collection_control',
+                'systore_po_lot_cost_report'],
     'data': [
         'security/security.xml',
         'data/sales_channel_data.xml',

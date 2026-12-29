@@ -11,9 +11,15 @@ Módulo analítico para consolidar Facturación, Ventas, Inventario por lote y C
 - Clasifica canales de venta mediante configuración de cuentas contables.
 - Marketplace/otros: una contrapartida `106.xx` de Tránsito genera una línea positiva de venta bruta y una línea negativa de devolución en tránsito.
 - Mayoreo: los documentos `RINV` contabilizados en `402.01.10` se incorporan como devolución del canal Mayoreo. Los demás `RINV` se reservan para el futuro análisis de devoluciones efectivas.
-- Identifica producto De línea / Open Box cuando existe `systore_is_open_box`.
+- Identifica Open Box mediante la familia UPC del producto.
 - Tablero con KPIs, pasteles, composición de venta, cuadre y evolución.
 - Segmentadores por periodo, estado, canal, cuenta, cliente, contacto, producto, proveedor y vendedor.
+
+## 18.0.1.5.10
+
+Actualizar primero systore_po_lot_cost_report 18.0.1.0.53. Para ventas y devoluciones se consulta la misma línea de compra por lote y compañía que en inventario. Solo Open Box usa el SKU padre y el 85 % de su precio. Si falta un padre válido o su línea, se indica la incidencia y se conserva el mecanismo de costo manual sin descontarlo otra vez.
+
+Los registros históricos conservan sus importes y clasificación. Para aplicar la nueva regla a un periodo existente, revisar las familias pendientes y usar la reconstrucción del periodo en pruebas. Comparar el costo unitario en moneda de la OC. La conversión de ventas conserva su fecha histórica.
 
 ## Seguridad
 
