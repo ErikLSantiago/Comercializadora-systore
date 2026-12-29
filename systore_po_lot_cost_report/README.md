@@ -28,6 +28,11 @@ Agrega una pestaña en **Producto** llamada **"Costos por Lote/OC"** que genera 
 - stock_upc_validation
 
 
+## 18.0.1.0.52
+- Tránsito incluye únicamente saldos pendientes de OC confirmadas con menos de 30 días desde la fecha y hora de la orden (`date_order`, UTC). Una recepción parcial no reinicia el plazo.
+- Al actualizar el módulo y cada cinco minutos se retiran del reporte los tránsitos vencidos y se reconstruyen los resúmenes afectados. El botón Actualizar aplica el corte inmediatamente.
+- No se cancelan órdenes ni movimientos. Las piezas recibidas conservan su costo y antigüedad aunque la compra sea anterior al límite.
+
 ## 18.0.1.0.51
 - Oculta el campo nativo **Costo** (`standard_price`) en Información general para mostrar como referencia operativa **Costo promedio lote**.
 

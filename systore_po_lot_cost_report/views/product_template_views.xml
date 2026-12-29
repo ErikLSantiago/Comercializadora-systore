@@ -84,7 +84,7 @@
                            context="{'tree_view_ref': 'systore_po_lot_cost_report.view_po_lot_cost_line_list'}"/>
 
                     <p class="text-muted" style="margin-top: 8px;">
-                        Este reporte es <b>operativo</b>: toma la cantidad disponible por lote (stock.quant), agrega compras confirmadas pendientes de recibir como <b>Tránsito</b>, usa el costo actual de la OC
+                        Este reporte es <b>operativo</b>: toma la cantidad disponible por lote (stock.quant), incluye como <b>Tránsito</b> solo lo pendiente de recibir de compras confirmadas con menos de 30 días desde la fecha de la OC, usa el costo actual de la OC
                         (purchase.order.line.price_unit), calcula los <b>Días en inventario</b> desde la primera recepción validada de <b>Proveedor → Interno</b> y los <b>Días en ubicación</b> desde que el lote mantiene existencia positiva de forma continua en su ubicación actual. No revaloriza ni modifica asientos contables.
                     </p>
                 </page>

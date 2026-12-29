@@ -1,11 +1,16 @@
 # -*- coding: utf-8 -*-
 import logging
+from datetime import timedelta
 
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
 
 _logger = logging.getLogger(__name__)
+
+
+def _transit_cutoff():
+    return fields.Datetime.now() - timedelta(days=30)
 
 
 class ProductPoLotCostLine(models.Model):
@@ -129,6 +134,7 @@ class ProductTemplate(models.Model):
         'product.po.lot.cost.wh.summary',
         'product_tmpl_id',
         string='Resumen por almacén',
+        domain=lambda self: [('company_id', '=', self.env.company.id)],
         readonly=True,
     )
 
@@ -136,6 +142,7 @@ class ProductTemplate(models.Model):
         "product.po.lot.cost.line",
         "product_tmpl_id",
         string="Costos por Lote/OC",
+        domain=lambda self: [('company_id', '=', self.env.company.id)],
         readonly=True,
     )
 
@@ -166,6 +173,7 @@ class ProductTemplate(models.Model):
         "po_lot_cost_line_ids.lot_id",
         "po_lot_cost_line_ids.is_transit",
     )
+    @api.depends_context('company')
     def _compute_po_lot_cost_totals(self):
         today = fields.Date.today()
         for tmpl in self:
@@ -437,7 +445,7 @@ class ProductTemplate(models.Model):
         if not self.product_variant_ids:
             raise UserError(_("Este producto no tiene variantes para analizar existencias."))
 
-        company = self.env.company
+        company = self.company_id or self.env.company
         open_box_origin_product = self._systore_get_open_box_origin_product()
 
 
@@ -445,8 +453,9 @@ class ProductTemplate(models.Model):
         entry_date_cache = {}  # (lot_name, lookup_product_id, purchase_order_id) -> date/False
         location_since_cache = {}  # (lot_id, product_id, location_id, rounded_current_qty) -> date/False
         # Limpiar líneas previas para evitar duplicados/histórico en cada actualización
-        self.po_lot_cost_line_ids.sudo().unlink()
-        self.po_lot_cost_wh_summary_ids.sudo().unlink()
+        self.env['product.po.lot.cost.line'].sudo().search([
+            ('product_tmpl_id', '=', self.id), ('company_id', '=', company.id),
+        ]).unlink()
 
         Quant = self.env["stock.quant"].sudo()
         POLine = self.env["purchase.order.line"].sudo()
@@ -664,6 +673,7 @@ class ProductTemplate(models.Model):
         # Se muestran como "Tránsito" tomando la ubicación destino del movimiento de recepción.
         po_line_domain = [
             ('order_id.state', 'in', ['purchase', 'done']),
+            ('order_id.date_order', '>', _transit_cutoff()),
             ('order_id.company_id', '=', company.id),
             ('product_id', 'in', self.product_variant_ids.ids),
         ]
@@ -736,7 +746,30 @@ class ProductTemplate(models.Model):
         if lines_to_create:
             created_lines = self.env["product.po.lot.cost.line"].sudo().create(lines_to_create)
 
-        # Resumen por almacén (en moneda de la compañía)
+        self._replace_lot_summary(company, created_lines)
+        return {"type": "ir.actions.client", "tag": "reload"}
+
+    @api.model
+    def _expire_old_transit(self):
+        """Remove expired report rows only, including those saved before upgrade."""
+        lines = self.env['product.po.lot.cost.line'].sudo()
+        expired = lines.search([
+            ('is_transit', '=', True), ('date_order', '<=', _transit_cutoff()),
+        ])
+        for (company, template), rows in expired.grouped(
+            lambda row: (row.company_id, row.product_tmpl_id)
+        ).items():
+            rows.unlink()
+            remaining = lines.search([
+                ('company_id', '=', company.id), ('product_tmpl_id', '=', template.id),
+            ])
+            template.with_company(company)._replace_lot_summary(company, remaining)
+
+    def _replace_lot_summary(self, company, created_lines):
+        self.ensure_one()
+        self.env['product.po.lot.cost.wh.summary'].sudo().search([
+            ('product_tmpl_id', '=', self.id), ('company_id', '=', company.id),
+        ]).unlink()
         company_currency = company.currency_id
         today = fields.Date.today()
         summary_map = {}  # warehouse_name -> {'warehouse_id': id/False, 'qty': x, 'reserved': y, 'value': y}
@@ -782,8 +815,6 @@ class ProductTemplate(models.Model):
         if summary_vals:
             self.env["product.po.lot.cost.wh.summary"].sudo().create(summary_vals)
 
-        return {"type": "ir.actions.client", "tag": "reload"}
-
 
 class StockPicking(models.Model):
     _inherit = "stock.picking"
@@ -816,6 +847,15 @@ class StockPicking(models.Model):
 
 class PurchaseOrder(models.Model):
     _inherit = "purchase.order"
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'date_order' in vals:
+            for company, orders in self.filtered(
+                lambda order: order.state in ('purchase', 'done')
+            ).grouped('company_id').items():
+                orders.with_company(company)._systore_refresh_po_lot_cost_products()
+        return result
 
     def _systore_refresh_po_lot_cost_products(self):
         """Refresh the PO/Lot cost report for products affected by this PO.
