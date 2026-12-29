@@ -5,47 +5,127 @@
         <field name="model">product.marketplace.fee.config</field>
         <field name="arch" type="xml">
             <list string="Comisiones por Marketplace" editable="bottom">
-                <field name="producteca_channel_id"/>
-                <field name="channel_ref" invisible="1"/>
-                <field name="commission_percent"/>
-                <field name="shipping_cost"/>
-                <field name="currency_id"/>
-                <field name="commission_product_id"/>
-                <field name="shipping_product_id"/>
-                <field name="commission_account_id"/>
-                <field name="shipping_account_id"/>
-                <field name="revenue_account_id"/>
-                <field name="billing_partner_id"/>
+                <field name="producteca_channel_id" required="not channel_ref"/>
+                <field name="channel_ref" column_invisible="1"/>
+                <field name="category_id" options="{'no_create': True}"/>
+                <field name="preview_currency_id" column_invisible="1"/>
+                <field name="preview_price"/>
+                <field name="applied_commission"/>
+                <field name="preview_commission"/>
+                <field name="applied_retention"/>
+                <field name="preview_retention"/>
+                <field name="commission_percent" string="Comisión individual (%)" invisible="category_id" optional="hide"/>
+                <field name="retention_percent" invisible="category_id" optional="hide"/>
+                <field name="shipping_cost" invisible="category_id" optional="hide"/>
+                <field name="currency_id" invisible="category_id" optional="hide"/>
             </list>
         </field>
     </record>
-
     <record id="product_marketplace_fee_config_form" model="ir.ui.view">
         <field name="name">product.marketplace.fee.config.form</field>
         <field name="model">product.marketplace.fee.config</field>
         <field name="arch" type="xml">
-            <form string="Configuración de Marketplace">
+            <form string="Tarifa de marketplace">
+                <group>
+                    <field name="product_tmpl_id" readonly="1"/>
+                    <field name="channel_ref" invisible="1"/>
+                    <field name="producteca_channel_id" required="not channel_ref"/>
+                    <field name="category_id" options="{'no_create': True}"/>
+                </group>
+                <group string="Tarifa individual" invisible="category_id">
+                    <field name="commission_percent"/>
+                    <field name="retention_percent"/>
+                    <field name="shipping_cost"/>
+                    <field name="currency_id"/>
+                </group>
+                <group string="Estimación por unidad">
+                    <field name="preview_currency_id" invisible="1"/>
+                    <field name="preview_price"/>
+                    <field name="applied_commission"/>
+                    <field name="preview_commission"/>
+                    <field name="applied_retention"/>
+                    <field name="preview_retention"/>
+                </group>
+            </form>
+        </field>
+    </record>
+    <record id="fee_category_list" model="ir.ui.view">
+        <field name="name">marketplace.fee.category.list</field>
+        <field name="model">marketplace.fee.category</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="producteca_channel_id"/>
+                <field name="name"/>
+                <field name="commission_percent"/>
+                <field name="retention_percent"/>
+                <field name="shipping_cost"/>
+                <field name="currency_id"/>
+            </list>
+        </field>
+    </record>
+    <record id="fee_assignment_form" model="ir.ui.view">
+        <field name="name">marketplace.category.assignment.form</field>
+        <field name="model">marketplace.category.assignment</field>
+        <field name="arch" type="xml">
+            <form>
+                <group>
+                    <field name="category_id" readonly="1" force_save="1"/>
+                    <field name="product_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                </group>
+                <footer>
+                    <button name="action_assign" string="Asignar" type="object" class="btn-primary"/>
+                    <button string="Cancelar" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <record id="action_fee_assignment" model="ir.actions.act_window">
+        <field name="name">Asignar productos</field>
+        <field name="res_model">marketplace.category.assignment</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+    <record id="fee_category_form" model="ir.ui.view">
+        <field name="name">marketplace.fee.category.form</field>
+        <field name="model">marketplace.fee.category</field>
+        <field name="arch" type="xml">
+            <form>
                 <sheet>
                     <group>
                         <group>
-                            <field name="product_tmpl_id" readonly="1"/>
-                            <field name="producteca_channel_id" options="{'no_open': False}"/>
-                            <field name="channel_ref" invisible="1"/>
+                            <field name="producteca_channel_id" readonly="assignment_ids"/>
+                            <field name="name"/>
+                        </group>
+                        <group>
                             <field name="commission_percent"/>
+                            <field name="retention_percent"/>
                             <field name="shipping_cost"/>
                             <field name="currency_id"/>
                         </group>
-                        <group>
-                            <field name="commission_product_id" domain="[('type','=','service')]"/>
-                            <field name="shipping_product_id" domain="[('type','=','service')]"/>
-                            <field name="commission_account_id"/>
-                            <field name="shipping_account_id"/>
-                            <field name="revenue_account_id" domain="[('internal_group','=','income')]"/>
-                            <field name="billing_partner_id"/>
-                        </group>
                     </group>
+                    <button name="%(action_fee_assignment)d" type="action" string="Asignar productos"
+                            context="{'default_category_id': id}" invisible="not id"
+                            groups="sales_team.group_sale_manager" class="btn-primary"/>
+                    <separator string="Productos asignados"/>
+                    <field name="assignment_ids" readonly="1">
+                        <list>
+                            <field name="product_tmpl_id"/>
+                            <field name="preview_currency_id" column_invisible="1"/>
+                            <field name="preview_price"/>
+                            <field name="preview_commission"/>
+                            <field name="preview_retention"/>
+                        </list>
+                    </field>
                 </sheet>
             </form>
         </field>
     </record>
+    <record id="action_marketplace_categories" model="ir.actions.act_window">
+        <field name="name">Categorías de marketplace</field>
+        <field name="res_model">marketplace.fee.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <menuitem id="menu_marketplace_categories" name="Categorías de marketplace"
+              parent="sale.sale_menu_root" action="action_marketplace_categories"
+              groups="sales_team.group_sale_salesman" sequence="65"/>
 </odoo>

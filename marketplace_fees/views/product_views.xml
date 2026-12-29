@@ -7,12 +7,12 @@
         <field name="arch" type="xml">
             <xpath expr="//sheet/notebook" position="inside">
                 <page name="marketplace_fees" string="Marketplace Comisiones" groups="base.group_user">
-                    <group>
+                    <p class="text-muted">Selecciona el marketplace y su categoría. Los importes se calculan sobre el precio de venta de una unidad. Sin categoría se utiliza la tarifa individual de las columnas opcionales.</p>
                         <field name="marketplace_fee_config_ids" mode="list,form" groups="base.group_user"
                                context="{'default_product_tmpl_id': id,
                                          'list_view_ref': 'marketplace_fees.product_marketplace_fee_config_list',
                                          'form_view_ref': 'marketplace_fees.product_marketplace_fee_config_form'}"/>
-                    </group>
+
                 </page>
             </xpath>
         </field>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_order_form_marketplace_fees" model="ir.ui.view">
+        <field name="name">sale.order.form.marketplace.fees</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']/list/field[@name='price_subtotal']" position="after">
+                <field name="marketplace_rate_status" optional="hide" decoration-warning="marketplace_rate_status == 'missing'"/>
+                <field name="marketplace_category_name" optional="hide"/>
+                <field name="marketplace_retention_percent" optional="hide"/>
+                <field name="marketplace_retention" optional="show"/>
+                <field name="marketplace_percent" optional="hide"/>
+                <field name="marketplace_commission" optional="show"/>
+                <field name="marketplace_shipping" optional="show"/>
+            </xpath>
+            <xpath expr="//page[@name='order_lines']" position="inside">
+                <field name="marketplace_has_rates" invisible="1"/>
+                <group string="Estimaciones de marketplace" name="marketplace_estimates"
+                       invisible="not marketplace_has_rates">
+                    <group>
+                        <field name="marketplace_commission_total"/>
+                        <field name="marketplace_retention_total"/>
+                        <field name="marketplace_shipping_total"/>
+                    </group>
+                    <group>
+                        <field name="marketplace_missing_count" invisible="not marketplace_missing_count"/>
+                        <div colspan="2" class="text-warning" invisible="not marketplace_missing_count">
+                            Las líneas sin tarifa quedan fuera de la estimación.
+                        </div>
+                        <div colspan="2" class="text-muted">Estos importes no afectan el total del pedido.</div>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>
