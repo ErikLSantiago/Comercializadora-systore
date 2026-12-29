@@ -33,7 +33,8 @@ class SaleOrder(models.Model):
             return direct
         # El conector puede completar el canal después de vincular el pedido.
         if self.producteca_bindings:
-            return self.producteca_bindings[0].channel_binding_id
+            linked = self.producteca_bindings[0]
+            return linked.channel_binding_id or linked.channel_id
         return self.producteca_channel_binding
 
     def _iter_possible_channel_targets(self, channel):
@@ -70,6 +71,7 @@ def _rate_dependencies(model):
         "product_id", "display_type", "is_downpayment", "is_marketplace_fee",
         "order_id.producteca_channel_binding.channel_id", "order_id.currency_id", "order_id.company_id",
         "order_id.producteca_bindings.channel_binding_id.channel_id",
+        "order_id.producteca_bindings.channel_id",
     ]
     if "channel_binding_id" in model.env["sale.order"]._fields:
         dependencies.append("order_id.channel_binding_id")

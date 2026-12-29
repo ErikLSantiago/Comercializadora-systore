@@ -9,10 +9,20 @@
                 <field name="marketplace_rate_status" optional="hide" decoration-warning="marketplace_rate_status == 'missing'"/>
                 <field name="marketplace_category_name" optional="hide"/>
                 <field name="marketplace_retention_percent" optional="hide"/>
-                <field name="marketplace_retention" optional="show"/>
+                <field name="marketplace_retention" optional="show" groups="!collection_control.group_mkp_collection_operator"/>
                 <field name="marketplace_percent" optional="hide"/>
-                <field name="marketplace_commission" optional="show"/>
-                <field name="marketplace_shipping" optional="show"/>
+                <field name="marketplace_commission" optional="show" groups="!collection_control.group_mkp_collection_operator"/>
+                <field name="marketplace_shipping" optional="show" groups="!collection_control.group_mkp_collection_operator"/>
+                <field name="marketplace_cost_source" optional="show" groups="base.group_user"
+                       decoration-warning="marketplace_cost_source in ('missing', 'no_sale', 'no_rate')"/>
+                <field name="marketplace_cost" optional="show" groups="base.group_user"
+                       invisible="marketplace_cost_source not in ('lot', 'mixed', 'average')"/>
+                <field name="marketplace_profit" optional="show" groups="base.group_user"
+                       invisible="marketplace_cost_source not in ('lot', 'mixed', 'average')"
+                       decoration-danger="marketplace_profit &lt; 0"/>
+                <field name="marketplace_margin_pct" optional="show" groups="base.group_user"
+                       invisible="marketplace_cost_source not in ('lot', 'mixed', 'average')"
+                       decoration-danger="marketplace_margin_pct &lt; 0"/>
             </xpath>
             <xpath expr="//page[@name='order_lines']" position="inside">
                 <field name="marketplace_has_rates" invisible="1"/>
@@ -24,11 +34,18 @@
                         <field name="marketplace_shipping_total"/>
                     </group>
                     <group>
+                        <field name="marketplace_margin_ready" invisible="1" groups="base.group_user"/>
+                        <field name="marketplace_cost_total" invisible="not marketplace_margin_ready" groups="base.group_user"/>
+                        <field name="marketplace_profit_total" invisible="not marketplace_margin_ready" groups="base.group_user"/>
+                        <field name="marketplace_margin_pct" invisible="not marketplace_margin_ready" groups="base.group_user"/>
+                        <div colspan="2" class="text-warning" invisible="marketplace_margin_ready" groups="base.group_user">
+                            Margen pendiente. Revisa la tarifa, el costo y el importe de cada línea.
+                        </div>
                         <field name="marketplace_missing_count" invisible="not marketplace_missing_count"/>
                         <div colspan="2" class="text-warning" invisible="not marketplace_missing_count">
                             Las líneas sin tarifa quedan fuera de la estimación.
                         </div>
-                        <div colspan="2" class="text-muted">Estos importes no afectan el total del pedido.</div>
+                        <div colspan="2" class="text-muted">El margen usa las tarifas preliminares y la venta después del descuento. Estas estimaciones no modifican el total.</div>
                     </group>
                 </group>
             </xpath>
