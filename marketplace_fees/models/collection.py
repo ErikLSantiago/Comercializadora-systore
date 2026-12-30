@@ -18,7 +18,8 @@ def _untouched(history):
         return False
     while history and history.change_origin == "sale_sync":
         history = history.previous_id
-    return bool(history and history.change_origin == "initial")
+    return bool(history and history.change_origin == "initial"
+                and not history.marketplace_auto_initial)
 
 
 def _proposable(line, history):
@@ -27,6 +28,16 @@ def _proposable(line, history):
                 and line.product_uom_qty > 0 and line.price_unit > 0
                 and min(line.marketplace_commission, line.marketplace_shipping,
                         line.marketplace_retention) >= 0 and _untouched(history))
+
+
+def _precalculation_values(line):
+    """La comisión se guarda por pieza. Los otros conceptos son totales de la línea."""
+    return {
+        "commission": line.currency_id.round(line.marketplace_commission / line.product_uom_qty),
+        "taxes": line.marketplace_retention,
+        "shipping": line.marketplace_shipping,
+        "calculation_type": "precalculation",
+    }
 
 
 class SaleOrderLine(models.Model):
@@ -76,14 +87,7 @@ class CollectionLineWizard(models.TransientModel):
         line = history.sale_line_id
         if history.quantity != line.product_uom_qty or history.product_id != line.product_id:
             return {}
-        # Cobranza extiende la comisión unitaria por las piezas, los otros dos son totales.
-        return {
-            "marketplace_proposal": True,
-            "commission": history.currency_id.round(line.marketplace_commission / history.quantity),
-            "taxes": line.marketplace_retention,
-            "shipping": line.marketplace_shipping,
-            "calculation_type": "precalculation",
-        }
+        return {"marketplace_proposal": True, **_precalculation_values(line)}
 
     @api.model
     def default_get(self, field_names):

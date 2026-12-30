@@ -31,4 +31,14 @@
             </xpath>
         </field>
     </record>
+    <record id="collection_history_auto_initial" model="ir.ui.view">
+        <field name="name">mkp.collection.line.history.auto.initial</field>
+        <field name="model">mkp.collection.line.history</field>
+        <field name="inherit_id" ref="collection_control.view_collection_line_history_list"/>
+        <field name="arch" type="xml">
+            <field name="change_origin" position="after">
+                <field name="marketplace_auto_initial" optional="hide" readonly="1"/>
+            </field>
+        </field>
+    </record>
 </odoo>
