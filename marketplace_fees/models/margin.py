@@ -14,6 +14,11 @@ _BADGE_HELP = (
 )
 
 
+def _goods_rate_status(line):
+    """Solo los bienes participan en el margen."""
+    return line.marketplace_rate_status if line.product_id.type == "consu" else False
+
+
 def _margin_badge(currency, profit, goal):
     # Comparar importes en la moneda de la venta, no porcentajes con bases distintas.
     sign = currency.compare_amounts(profit, 0.0)
@@ -160,7 +165,7 @@ class SaleOrderLine(models.Model):
             fields.Date.to_date(self.order_id.date_order) or fields.Date.today())
 
     @api.depends(
-        "marketplace_rate_status", "marketplace_commission", "marketplace_shipping",
+        "product_id.type", "marketplace_rate_status", "marketplace_commission", "marketplace_shipping",
         "marketplace_retention", "price_unit", "discount", "product_uom_qty", "product_uom",
         "product_id.product_tmpl_id.po_lot_cost_avg", "order_id.date_order", "company_id",
         "currency_id", "move_ids.state", "move_ids.location_dest_id.usage",
@@ -171,9 +176,10 @@ class SaleOrderLine(models.Model):
         for line in self:
             source = False
             revenue = cost = profit = margin = 0.0
-            if line.marketplace_rate_status == "missing":
+            status = _goods_rate_status(line)
+            if status == "missing":
                 source = "no_rate"
-            elif line.marketplace_rate_status == "configured" and line.currency_id:
+            elif status == "configured" and line.currency_id:
                 revenue = line.currency_id.round(
                     line.price_unit * line.product_uom_qty * (1 - line.discount / 100))
                 if revenue <= 0 or line.product_uom_qty <= 0:
@@ -209,23 +215,25 @@ class SaleOrder(models.Model):
         groups="base.group_user", help=_BADGE_HELP)
 
     @api.depends("marketplace_margin_ready", "marketplace_profit_total", "currency_id",
-                 "order_line.marketplace_rate_status", "order_line.marketplace_goal_amount",
+                 "order_line.product_id.type", "order_line.marketplace_rate_status",
+                 "order_line.marketplace_goal_amount",
                  "order_line.marketplace_goal_known")
     def _compute_mkp_badge(self):
         for order in self:
             badge = "no_reference"
             if order.marketplace_margin_ready:
-                lines = order.order_line.filtered("marketplace_rate_status")
+                lines = order.order_line.filtered(_goods_rate_status)
                 goal = (sum(lines.mapped("marketplace_goal_amount"))
                         if all(lines.mapped("marketplace_goal_known")) else None)
                 badge = _margin_badge(order.currency_id, order.marketplace_profit_total, goal)
             order.marketplace_margin_badge = badge
 
-    @api.depends("order_line.marketplace_rate_status", "order_line.marketplace_cost_source", "order_line.marketplace_revenue",
+    @api.depends("order_line.product_id.type", "order_line.marketplace_rate_status",
+                 "order_line.marketplace_cost_source", "order_line.marketplace_revenue",
                  "order_line.marketplace_cost", "order_line.marketplace_profit", "currency_id")
     def _compute_mkp_margin(self):
         for order in self:
-            lines = order.order_line.filtered("marketplace_rate_status")
+            lines = order.order_line.filtered(_goods_rate_status)
             ready = bool(lines) and all(
                 line.marketplace_cost_source in ("lot", "average", "mixed") for line in lines)
             revenue = sum(lines.mapped("marketplace_revenue")) if ready else 0.0

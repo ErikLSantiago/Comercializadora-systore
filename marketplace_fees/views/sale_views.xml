@@ -51,13 +51,13 @@
                                decoration-warning="marketplace_margin_badge == 'flat'"
                                decoration-success="marketplace_margin_badge == 'winning'"/>
                         <div colspan="2" class="text-warning" invisible="marketplace_margin_ready" groups="base.group_user">
-                            Margen pendiente. Revisa la tarifa, el costo y el importe de cada línea.
+                            Para calcular el margen se necesitan bienes con tarifa, costo e importe de venta positivo.
                         </div>
                         <field name="marketplace_missing_count" invisible="not marketplace_missing_count"/>
                         <div colspan="2" class="text-warning" invisible="not marketplace_missing_count">
-                            Las líneas sin tarifa quedan fuera de la estimación.
+                            Los totales de comisiones solo incluyen las líneas con tarifa.
                         </div>
-                        <div colspan="2" class="text-muted">El margen usa las tarifas preliminares y la venta después del descuento. Estas estimaciones no modifican el total.</div>
+                        <div colspan="2" class="text-muted">La rentabilidad solo incluye productos de tipo Bienes. Usa las tarifas preliminares y el importe de venta después del descuento.</div>
                     </group>
                 </group>
             </xpath>
