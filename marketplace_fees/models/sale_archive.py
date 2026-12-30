@@ -3,11 +3,9 @@ from odoo.exceptions import UserError
 from odoo.addons.collection_control.models.ledger import KEYS
 
 
-def _is_disposable_initial(row):
-    """Solo una primera revisión de sistema, sin decisiones de cobranza."""
-    if (row.collection_type != "marketplace" or row.change_origin != "initial"
-            or row.revision_no != 1 or row.previous_id or not row.is_active_revision
-            or row.calculation_type != "precalculation" or row.comment
+def _is_system_precalculation(row):
+    """Sin pagos, devoluciones, promociones ni decisiones de cobranza."""
+    if (row.collection_type != "marketplace" or row.calculation_type != "precalculation"
             or row.import_sale_order_id or row.payment_status != "pending"
             or row.paid_amount or row.payment_reference or row.payment_date
             or row.payment_detail_ids or row.return_status != "sale"
@@ -15,8 +13,17 @@ def _is_disposable_initial(row):
             or row.killer_commission or row.coupon_commission or row.other_commission
             or row.killer_amount or row.coupon_amount):
         return False
+    if row.change_origin == "sale_sync":
+        return True
+    if row.change_origin != "initial" or row.comment:
+        return False
     # Las R01 antiguas creadas al abrir Cobranza no tienen la marca automática.
     return row.marketplace_auto_initial or not (row.commission or row.taxes or row.shipping)
+
+
+def _is_disposable_initial(row):
+    return (row.revision_no == 1 and not row.previous_id and row.is_active_revision
+            and row.change_origin == "initial" and _is_system_precalculation(row))
 
 
 def _is_unsettled_folder(folder):

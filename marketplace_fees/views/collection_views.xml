@@ -10,7 +10,7 @@
                         string="Actualizar comisiones" icon="fa-refresh"
                         groups="collection_control.group_mkp_collection_operator"
                         invisible="state == 'cancel' or mkp_collection_type != 'marketplace'"
-                        help="Completa las comisiones faltantes de este pedido con las tarifas asignadas al producto y canal."/>
+                        help="Recalcula las comisiones, retenciones y el envío preliminares con las tarifas vigentes. Conserva pagos y ajustes manuales."/>
             </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='mkp_commission']" position="before">
                 <field name="marketplace_amount_origin" optional="show"
