@@ -1,2 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_product_marketplace_fee_config_user,access.product.marketplace.fee.config.user,model_product_marketplace_fee_config,base.group_user,1,1,1,1
+access_fee_category_read,marketplace.fee.category.read,model_marketplace_fee_category,base.group_user,1,0,0,0
+access_fee_category_manager,marketplace.fee.category.manager,model_marketplace_fee_category,sales_team.group_sale_manager,1,1,1,1
+access_category_assignment,marketplace.category.assignment,model_marketplace_category_assignment,sales_team.group_sale_manager,1,1,1,1

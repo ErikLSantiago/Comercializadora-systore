@@ -1,5 +1,81 @@
 # -*- coding: utf-8 -*-
 from odoo import models, fields, api, _
+from odoo.exceptions import ValidationError
+
+from .pricing import suggest_price
+
+
+class MarketplaceFeeCategory(models.Model):
+    _name = "marketplace.fee.category"
+    _description = "Categoría de marketplace"
+    _order = "name, id"
+
+    name = fields.Char("Categoría", required=True)
+    producteca_channel_id = fields.Many2one(
+        "producteca.channel", string="Marketplace", required=True, ondelete="restrict")
+    commission_percent = fields.Float("Comisión (%)", digits=(16, 2), required=True)
+    retention_percent = fields.Float("Retención (%)", digits=(16, 4), required=True)
+    shipping_cost = fields.Monetary("Envío por unidad")
+    currency_id = fields.Many2one(
+        "res.currency", string="Moneda de envío", required=True,
+        default=lambda self: self.env.company.currency_id)
+    assignment_ids = fields.One2many(
+        "product.marketplace.fee.config", "category_id", string="Productos")
+
+    _sql_constraints = [
+        ("channel_name_unique", "unique(producteca_channel_id, name)",
+         "Ya existe esta categoría en el marketplace."),
+        ("valid_rates", "check(commission_percent between 0 and 100 and retention_percent between 0 and 100)",
+         "Los porcentajes deben estar entre 0 y 100."),
+    ]
+
+    target_percent = fields.Float(
+        "Ganancia objetivo (%)", digits=(16, 2), default=0.0,
+        help="Porcentaje sobre el costo promedio de lote tras comisión, retención y envío. Con 0 % se cubren los costos.")
+
+    @api.constrains("target_percent")
+    def _check_target_percent(self):
+        for record in self:
+            if record.target_percent < 0:
+                raise ValidationError(_("La ganancia objetivo no puede ser negativa."))
+
+    @api.constrains("producteca_channel_id")
+    def _check_assigned_channel(self):
+        for category in self:
+            if any(row.producteca_channel_id != category.producteca_channel_id
+                   for row in category.assignment_ids):
+                raise ValidationError(_("No puedes cambiar el marketplace de una categoría asignada."))
+
+
+class MarketplaceCategoryAssignment(models.TransientModel):
+    _name = "marketplace.category.assignment"
+    _description = "Asignar productos a una categoría de marketplace"
+
+    category_id = fields.Many2one("marketplace.fee.category", required=True, string="Categoría")
+    product_ids = fields.Many2many("product.template", required=True, string="Productos")
+
+    def action_assign(self):
+        self.ensure_one()
+        self.check_access("write")
+        category = self.category_id
+        category.check_access("write")
+        channel = category.producteca_channel_id
+        values = []
+        for product in self.product_ids:
+            configs = product.marketplace_fee_config_ids
+            if any(row.producteca_channel_id == channel or row.channel_ref == channel
+                   or (row.channel_ref and getattr(row.channel_ref, "channel_id", False) == channel)
+                   for row in configs):
+                raise ValidationError(_(
+                    "%(product)s ya tiene una tarifa para %(channel)s. "
+                    "Retíralo de la selección o cambia la categoría en su ficha. No se aplicó el lote.",
+                    product=product.display_name, channel=channel.display_name))
+            values.append({"product_tmpl_id": product.id, "producteca_channel_id": channel.id,
+                           "category_id": category.id})
+        if values:
+            self.env["product.marketplace.fee.config"].create(values)
+        return {"type": "ir.actions.act_window_close"}
+
 
 class ProductTemplate(models.Model):
     _inherit = "product.template"
@@ -40,7 +116,7 @@ class ProductMarketplaceFeeConfig(models.Model):
     commission_percent = fields.Float(
         string="Comisión (%)",
         digits=(16, 2),
-        help="Porcentaje sobre el subtotal sin impuestos para calcular la comisión."
+        help="Porcentaje sobre el precio unitario por cantidad, después del descuento."
     )
     shipping_cost = fields.Monetary(
         string="Costo envío por unidad",
@@ -54,45 +130,93 @@ class ProductMarketplaceFeeConfig(models.Model):
         help="Moneda utilizada para el costo de envío."
     )
 
-    commission_product_id = fields.Many2one(
-        "product.product",
-        string="Producto servicio (Comisión)",
-        domain=[("type", "=", "service")],
-        required=True,
-        help="Producto de servicio utilizado para la línea de comisión."
-    )
-    shipping_product_id = fields.Many2one(
-        "product.product",
-        string="Producto servicio (Envío)",
-        domain=[("type", "=", "service")],
-        required=True,
-        help="Producto de servicio utilizado para la línea de envío."
-    )
+    category_id = fields.Many2one(
+        "marketplace.fee.category", string="Categoría marketplace", ondelete="restrict",
+        domain="[('producteca_channel_id', '=', producteca_channel_id)]")
+    retention_percent = fields.Float("Retención individual (%)", digits=(16, 4))
+    applied_commission = fields.Float("Comisión (%)", compute="_compute_suggestion", digits=(16, 2))
+    applied_retention = fields.Float("Retención (%)", compute="_compute_suggestion", digits=(16, 4))
+    preview_currency_id = fields.Many2one("res.currency", related="product_tmpl_id.currency_id")
+    preview_price = fields.Monetary(
+        "Precio sugerido por unidad", currency_field="preview_currency_id", related="suggested_price")
+    preview_commission = fields.Monetary(
+        "Comisión estimada", currency_field="preview_currency_id", compute="_compute_suggestion")
+    preview_retention = fields.Monetary(
+        "Retención estimada", currency_field="preview_currency_id", compute="_compute_suggestion")
 
-    commission_account_id = fields.Many2one(
-        "account.account",
-        string="Cuenta de gasto (Comisión)",
-        help="Si se define, la línea/partida contable de comisión usará esta cuenta de gasto."
-    )
-    shipping_account_id = fields.Many2one(
-        "account.account",
-        string="Cuenta de gasto (Envío)",
-        help="Si se define, la línea/partida contable de envío usará esta cuenta de gasto."
-    )
-    # Contacto para facturación (por marketplace)
-    billing_partner_id = fields.Many2one(
-        "res.partner",
-        string="Contacto para facturación",
-        help="Si se define, la orden de venta usará este contacto en 'Dirección de factura' cuando el canal coincida.",
-    )
+    target_percent = fields.Float(
+        "Ganancia objetivo (%)", digits=(16, 2), default=0.0,
+        help="Porcentaje sobre el costo promedio de lote tras comisión, retención y envío. Con 0 % se cubren los costos.")
 
+    @api.constrains("target_percent")
+    def _check_target_percent(self):
+        for record in self:
+            if record.target_percent < 0:
+                raise ValidationError(_("La ganancia objetivo no puede ser negativa."))
 
-    revenue_account_id = fields.Many2one(
-        "account.account",
-        string="Cuenta de ingresos (Venta)",
-        domain="[('internal_group', '=', 'income')]",
-        help="Si se define, las líneas de venta del producto para este marketplace usarán esta cuenta de ingresos en lugar de la del producto/categoría. Se respeta la Posición Fiscal para mapear la cuenta."
-    )
+    applied_target = fields.Float(
+        "Ganancia objetivo (%)", compute="_compute_suggestion", digits=(16, 2))
+    average_cost = fields.Monetary(
+        "Costo promedio lote", currency_field="preview_currency_id", compute="_compute_suggestion")
+    applied_shipping = fields.Monetary(
+        "Envío unitario", currency_field="preview_currency_id", compute="_compute_suggestion")
+    suggested_price = fields.Monetary(
+        "Precio sugerido", currency_field="preview_currency_id", compute="_compute_suggestion",
+        help="Precio unitario antes de descuentos, sin añadir impuestos adicionales. No modifica la lista.")
+    suggested_profit = fields.Monetary(
+        "Ganancia estimada", currency_field="preview_currency_id", compute="_compute_suggestion",
+        help="Precio sugerido menos costo por lote, comisión, retención y envío.")
+    suggestion_status = fields.Selection(
+        [("ok", "Disponible"), ("missing", "Sin costo de lote"),
+         ("invalid", "Revisar porcentajes o envío")],
+        string="Estado del cálculo", compute="_compute_suggestion")
+
+    @api.depends_context("company")
+    @api.depends(
+        "product_tmpl_id.po_lot_cost_avg", "product_tmpl_id.company_id", "preview_currency_id",
+        "category_id.commission_percent", "category_id.retention_percent",
+        "category_id.target_percent", "category_id.shipping_cost",
+        "category_id.currency_id", "commission_percent", "retention_percent",
+        "target_percent", "shipping_cost", "currency_id")
+    def _compute_suggestion(self):
+        today = fields.Date.today()
+        for row in self:
+            product = row.product_tmpl_id
+            company = product.company_id or self.env.company
+            currency = row.preview_currency_id or company.currency_id
+            rate = row.category_id or row
+            cost = product.po_lot_cost_avg
+            if cost and company.currency_id != currency:
+                cost = company.currency_id._convert(cost, currency, company, today, round=False)
+            shipping = rate.shipping_cost
+            if shipping and rate.currency_id and rate.currency_id != currency:
+                shipping = rate.currency_id._convert(shipping, currency, company, today)
+            row.average_cost = cost
+            row.applied_shipping = shipping
+            row.applied_target = rate.target_percent
+            row.applied_commission = rate.commission_percent
+            row.applied_retention = rate.retention_percent
+            status, price, profit, commission, retention = suggest_price(
+                cost, shipping, rate.commission_percent, rate.retention_percent,
+                rate.target_percent, currency.rounding)
+            row.suggestion_status = status
+            row.suggested_price = price
+            row.preview_commission = commission
+            row.preview_retention = retention
+            row.suggested_profit = profit
+
+    @api.onchange("producteca_channel_id")
+    def _onchange_channel(self):
+        if self.category_id and self.category_id.producteca_channel_id != self.producteca_channel_id:
+            self.category_id = False
+
+    @api.constrains("category_id", "producteca_channel_id", "retention_percent")
+    def _check_category(self):
+        for row in self:
+            if row.category_id and row.category_id.producteca_channel_id != row.producteca_channel_id:
+                raise ValidationError(_("La categoría debe pertenecer al marketplace seleccionado."))
+            if not 0 <= row.retention_percent <= 100:
+                raise ValidationError(_("La retención debe estar entre 0 y 100 %."))
 
     @api.model
     def _get_channel_models(self):
@@ -144,12 +268,14 @@ class ProductMarketplaceFeeConfig(models.Model):
     @api.constrains("product_tmpl_id", "producteca_channel_id", "channel_ref")
     def _check_unique_product_channel(self):
         for rec in self:
+            if not rec.producteca_channel_id and not rec.channel_ref:
+                raise ValidationError(_("Selecciona un marketplace."))
             domain = [("id", "!=", rec.id), ("product_tmpl_id", "=", rec.product_tmpl_id.id)]
             if rec.producteca_channel_id:
                 dup = self.search_count(domain + [("producteca_channel_id", "=", rec.producteca_channel_id.id)])
                 if dup:
-                    raise models.ValidationError(_("Ya existe una configuración para este producto y marketplace."))
+                    raise ValidationError(_("Ya existe una configuración para este producto y marketplace."))
             elif rec.channel_ref:
                 dup = self.search_count(domain + [("channel_ref", "=", "%s,%s" % (rec.channel_ref._name, rec.channel_ref.id))])
                 if dup:
-                    raise models.ValidationError(_("Ya existe una configuración para este producto y marketplace."))
+                    raise ValidationError(_("Ya existe una configuración para este producto y marketplace."))

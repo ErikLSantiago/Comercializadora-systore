@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sale_order_collection_proposal" model="ir.ui.view">
+        <field name="name">sale.order.collection.proposal</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="collection_control.view_sale_order_form_mkp_collection"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='order_line']/list/field[@name='mkp_commission']" position="before">
+                <field name="marketplace_amount_origin" optional="show"
+                       groups="collection_control.group_mkp_collection_operator"
+                       column_invisible="parent.mkp_collection_type == 'wholesale'"
+                       decoration-info="marketplace_amount_origin == 'proposal'"/>
+            </xpath>
+        </field>
+    </record>
+    <record id="collection_wizard_proposal" model="ir.ui.view">
+        <field name="name">mkp.collection.line.wizard.proposal</field>
+        <field name="model">mkp.collection.line.wizard</field>
+        <field name="inherit_id" ref="collection_control.view_collection_line_wizard_form"/>
+        <field name="arch" type="xml">
+            <field name="history_id" position="attributes">
+                <attribute name="force_save">1</attribute>
+            </field>
+            <xpath expr="//sheet/group[1]" position="before">
+                <field name="marketplace_proposal" invisible="1" force_save="1"/>
+                <div class="alert alert-info" role="alert" invisible="not marketplace_proposal">
+                    Propuesta preliminar editable. La comisión es por pieza. Impuestos incluye la retención
+                    de la línea y el envío es total. Revisa el redondeo antes de guardar.
+                    Cancelar descarta la propuesta.
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>
