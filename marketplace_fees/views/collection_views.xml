@@ -5,6 +5,13 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="collection_control.view_sale_order_form_mkp_collection"/>
         <field name="arch" type="xml">
+            <xpath expr="//form/header" position="inside">
+                <button name="action_refresh_marketplace_fees" type="object"
+                        string="Actualizar comisiones" icon="fa-refresh"
+                        groups="collection_control.group_mkp_collection_operator"
+                        invisible="state == 'cancel' or mkp_collection_type != 'marketplace'"
+                        help="Completa las comisiones faltantes de este pedido con las tarifas asignadas al producto y canal."/>
+            </xpath>
             <xpath expr="//field[@name='order_line']/list/field[@name='mkp_commission']" position="before">
                 <field name="marketplace_amount_origin" optional="show"
                        groups="collection_control.group_mkp_collection_operator"

@@ -40,13 +40,14 @@ class SaleOrder(models.Model):
 
         callbacks.data[_QUEUE].update(self.ids)
 
-    def _create_marketplace_initial(self):
+    def _create_marketplace_initial(self, only_line_ids=None):
         self.ensure_one()
         channel = self._get_marketplace_channel_from_order()
         if not channel:
             return
         lines = self.order_line.filtered(lambda line: (
-            line.product_id and not line.display_type and not line.is_downpayment
+            (only_line_ids is None or line.id in only_line_ids)
+            and line.product_id and not line.display_type and not line.is_downpayment
             and not line.is_marketplace_fee and _proposable(line, False)))
         if not lines:
             return
@@ -94,6 +95,7 @@ class SaleOrder(models.Model):
             })
         history.create(values)
         self.invalidate_recordset(["mkp_collection_event_count"])
+        return len(values)
 
 
 class SaleOrderLine(models.Model):
