@@ -3,3 +3,4 @@ from . import product
 from . import sale
 from . import margin
 from . import collection
+from . import initial_collection
