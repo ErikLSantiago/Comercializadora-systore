@@ -23,6 +23,11 @@
                 <field name="marketplace_margin_pct" optional="show" groups="base.group_user"
                        invisible="marketplace_cost_source not in ('lot', 'mixed', 'average')"
                        decoration-danger="marketplace_margin_pct &lt; 0"/>
+                <field name="marketplace_margin_badge" widget="badge" optional="show" groups="base.group_user"
+                       invisible="not marketplace_margin_badge"
+                       decoration-danger="marketplace_margin_badge == 'loss'"
+                       decoration-warning="marketplace_margin_badge == 'flat'"
+                       decoration-success="marketplace_margin_badge == 'winning'"/>
             </xpath>
             <xpath expr="//page[@name='order_lines']" position="inside">
                 <field name="marketplace_has_rates" invisible="1"/>
@@ -38,6 +43,11 @@
                         <field name="marketplace_cost_total" invisible="not marketplace_margin_ready" groups="base.group_user"/>
                         <field name="marketplace_profit_total" invisible="not marketplace_margin_ready" groups="base.group_user"/>
                         <field name="marketplace_margin_pct" invisible="not marketplace_margin_ready" groups="base.group_user"/>
+                        <field name="marketplace_margin_badge" widget="badge" groups="base.group_user"
+                               invisible="not marketplace_margin_badge"
+                               decoration-danger="marketplace_margin_badge == 'loss'"
+                               decoration-warning="marketplace_margin_badge == 'flat'"
+                               decoration-success="marketplace_margin_badge == 'winning'"/>
                         <div colspan="2" class="text-warning" invisible="marketplace_margin_ready" groups="base.group_user">
                             Margen pendiente. Revisa la tarifa, el costo y el importe de cada línea.
                         </div>

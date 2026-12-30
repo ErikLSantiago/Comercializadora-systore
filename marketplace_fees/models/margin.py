@@ -1,6 +1,29 @@
 from odoo import api, fields, models
 
 
+_BADGES = [
+    ("loss", "Pérdida"),
+    ("flat", "Sin ganancia"),
+    ("winning", "Ganando"),
+]
+_BADGE_HELP = (
+    "Rojo si hay pérdida. Amarillo desde cero hasta el objetivo inclusive. "
+    "Verde si la ganancia supera el objetivo vigente sobre el costo."
+)
+
+
+def _margin_badge(currency, profit, goal):
+    # Comparar importes en la moneda de la venta, no porcentajes con bases distintas.
+    sign = currency.compare_amounts(profit, 0.0)
+    if sign < 0:
+        return "loss"
+    if not sign:
+        return "flat"
+    if goal is None:
+        return False
+    return "winning" if currency.compare_amounts(profit, goal) > 0 else "flat"
+
+
 def _profit(currency, revenue, cost, charges):
     profit = currency.round(revenue - cost - charges)
     return profit, (100 * profit / revenue if revenue else 0.0)
@@ -23,6 +46,36 @@ class SaleOrderLine(models.Model):
         groups="base.group_user", help="Ganancia sobre el importe de venta después del descuento.")
     marketplace_revenue = fields.Monetary(
         "Venta base", compute="_compute_mkp_estimate", groups="base.group_user")
+
+    marketplace_margin_badge = fields.Selection(
+        _BADGES, string="Rentabilidad", compute="_compute_mkp_badge",
+        groups="base.group_user", help=_BADGE_HELP)
+    marketplace_goal_amount = fields.Monetary(
+        "Ganancia objetivo", compute="_compute_mkp_badge", groups="base.group_user")
+    marketplace_goal_known = fields.Boolean(
+        compute="_compute_mkp_badge", groups="base.group_user")
+
+    @api.depends(
+        "marketplace_cost_source", "marketplace_cost", "marketplace_profit", "currency_id",
+        "product_id.product_tmpl_id.marketplace_fee_config_ids.producteca_channel_id",
+        "product_id.product_tmpl_id.marketplace_fee_config_ids.channel_ref",
+        "product_id.product_tmpl_id.marketplace_fee_config_ids.target_percent",
+        "product_id.product_tmpl_id.marketplace_fee_config_ids.category_id.target_percent")
+    def _compute_mkp_badge(self):
+        for line in self:
+            goal = None
+            badge = False
+            if line.marketplace_cost_source in ("lot", "average", "mixed") and line.currency_id:
+                order = line.order_id
+                config = order._find_product_channel_config(
+                    line.product_id.product_tmpl_id, order._get_marketplace_channel_from_order())
+                if config:
+                    rate = config.category_id or config
+                    goal = line.currency_id.round(line.marketplace_cost * rate.target_percent / 100)
+                badge = _margin_badge(line.currency_id, line.marketplace_profit, goal)
+            line.marketplace_goal_known = goal is not None
+            line.marketplace_goal_amount = goal or 0.0
+            line.marketplace_margin_badge = badge
 
     def _mkp_lot_unit_cost(self, lot, cache):
         """Costo del lote en moneda de la compañía, incluso tras agotar el inventario."""
@@ -148,6 +201,23 @@ class SaleOrder(models.Model):
     marketplace_margin_pct = fields.Float(
         "Margen estimado (%)", digits=(16, 2), compute="_compute_mkp_margin",
         groups="base.group_user")
+
+    marketplace_margin_badge = fields.Selection(
+        _BADGES, string="Rentabilidad", compute="_compute_mkp_badge",
+        groups="base.group_user", help=_BADGE_HELP)
+
+    @api.depends("marketplace_margin_ready", "marketplace_profit_total", "currency_id",
+                 "order_line.marketplace_rate_status", "order_line.marketplace_goal_amount",
+                 "order_line.marketplace_goal_known")
+    def _compute_mkp_badge(self):
+        for order in self:
+            badge = False
+            if order.marketplace_margin_ready:
+                lines = order.order_line.filtered("marketplace_rate_status")
+                goal = (sum(lines.mapped("marketplace_goal_amount"))
+                        if all(lines.mapped("marketplace_goal_known")) else None)
+                badge = _margin_badge(order.currency_id, order.marketplace_profit_total, goal)
+            order.marketplace_margin_badge = badge
 
     @api.depends("order_line.marketplace_rate_status", "order_line.marketplace_cost_source", "order_line.marketplace_revenue",
                  "order_line.marketplace_cost", "order_line.marketplace_profit", "currency_id")
