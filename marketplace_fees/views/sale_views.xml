@@ -25,6 +25,7 @@
                        decoration-danger="marketplace_margin_pct &lt; 0"/>
                 <field name="marketplace_margin_badge" widget="badge" optional="show" groups="base.group_user"
                        invisible="not marketplace_margin_badge"
+                       decoration-muted="marketplace_margin_badge == 'no_reference'"
                        decoration-danger="marketplace_margin_badge == 'loss'"
                        decoration-warning="marketplace_margin_badge == 'flat'"
                        decoration-success="marketplace_margin_badge == 'winning'"/>
@@ -45,6 +46,7 @@
                         <field name="marketplace_margin_pct" invisible="not marketplace_margin_ready" groups="base.group_user"/>
                         <field name="marketplace_margin_badge" widget="badge" groups="base.group_user"
                                invisible="not marketplace_margin_badge"
+                               decoration-muted="marketplace_margin_badge == 'no_reference'"
                                decoration-danger="marketplace_margin_badge == 'loss'"
                                decoration-warning="marketplace_margin_badge == 'flat'"
                                decoration-success="marketplace_margin_badge == 'winning'"/>
@@ -58,6 +60,21 @@
                         <div colspan="2" class="text-muted">El margen usa las tarifas preliminares y la venta después del descuento. Estas estimaciones no modifican el total.</div>
                     </group>
                 </group>
+            </xpath>
+        </field>
+    </record>
+    <record id="sale_order_list_marketplace_margin" model="ir.ui.view">
+        <field name="name">sale.order.list.marketplace.margin</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.sale_order_tree"/>
+        <field name="priority" eval="99"/>
+        <field name="arch" type="xml">
+            <xpath expr="//list/field[1]" position="before">
+                <field name="marketplace_margin_badge" widget="badge" groups="base.group_user"
+                       decoration-muted="marketplace_margin_badge == 'no_reference'"
+                       decoration-danger="marketplace_margin_badge == 'loss'"
+                       decoration-warning="marketplace_margin_badge == 'flat'"
+                       decoration-success="marketplace_margin_badge == 'winning'"/>
             </xpath>
         </field>
     </record>

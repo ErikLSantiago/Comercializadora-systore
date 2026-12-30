@@ -2,11 +2,13 @@ from odoo import api, fields, models
 
 
 _BADGES = [
+    ("no_reference", "Sin referencia"),
     ("loss", "Pérdida"),
     ("flat", "Sin ganancia"),
     ("winning", "Ganando"),
 ]
 _BADGE_HELP = (
+    "Gris si faltan datos para clasificar la rentabilidad. "
     "Rojo si hay pérdida. Amarillo desde cero hasta el objetivo inclusive. "
     "Verde si la ganancia supera el objetivo vigente sobre el costo."
 )
@@ -20,7 +22,7 @@ def _margin_badge(currency, profit, goal):
     if not sign:
         return "flat"
     if goal is None:
-        return False
+        return "no_reference"
     return "winning" if currency.compare_amounts(profit, goal) > 0 else "flat"
 
 
@@ -64,7 +66,7 @@ class SaleOrderLine(models.Model):
     def _compute_mkp_badge(self):
         for line in self:
             goal = None
-            badge = False
+            badge = "no_reference" if line.marketplace_cost_source else False
             if line.marketplace_cost_source in ("lot", "average", "mixed") and line.currency_id:
                 order = line.order_id
                 config = order._find_product_channel_config(
@@ -211,7 +213,7 @@ class SaleOrder(models.Model):
                  "order_line.marketplace_goal_known")
     def _compute_mkp_badge(self):
         for order in self:
-            badge = False
+            badge = "no_reference"
             if order.marketplace_margin_ready:
                 lines = order.order_line.filtered("marketplace_rate_status")
                 goal = (sum(lines.mapped("marketplace_goal_amount"))
