@@ -3,7 +3,7 @@
     "name": "Marketplace Fees",
     "summary": "Precios sugeridos por costo de lote, ganancia y tarifas de marketplace",
     "description": "Guarda el precálculo inicial de comisiones en Cobranza MKP y muestra el margen por lote o promedio general.",
-    "version": "18.0.2.5.1",
+    "version": "18.0.2.6.0",
     "author": "Systore + ChatGPT",
     "license": "OEEL-1",
     "website": "https://www.systore.com.mx",
