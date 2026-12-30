@@ -38,6 +38,40 @@
         <field name="arch" type="xml">
             <field name="change_origin" position="after">
                 <field name="marketplace_auto_initial" optional="hide" readonly="1"/>
+                <field name="archived_sale_name" optional="hide"/>
+            </field>
+        </field>
+    </record>
+    <record id="archived_mkp_order_list" model="ir.ui.view">
+        <field name="name">mkp.collection.order.list.archived.sale</field>
+        <field name="model">mkp.collection.order</field>
+        <field name="inherit_id" ref="collection_control.view_collection_order_list"/>
+        <field name="arch" type="xml">
+            <field name="sale_order_id" position="after">
+                <field name="archived_sale_name" optional="hide"/>
+            </field>
+        </field>
+    </record>
+    <record id="archived_mkp_order_form" model="ir.ui.view">
+        <field name="name">mkp.collection.order.form.archived.sale</field>
+        <field name="model">mkp.collection.order</field>
+        <field name="inherit_id" ref="collection_control.view_collection_order_form"/>
+        <field name="arch" type="xml">
+            <field name="sale_order_id" position="after">
+                <field name="archived_sale_name" invisible="not archived_sale_name"/>
+            </field>
+            <xpath expr="//button[@name='action_new_event']" position="attributes">
+                <attribute name="invisible">not sale_order_id</attribute>
+            </xpath>
+        </field>
+    </record>
+    <record id="archived_mkp_history_form" model="ir.ui.view">
+        <field name="name">mkp.collection.line.history.form.archived.sale</field>
+        <field name="model">mkp.collection.line.history</field>
+        <field name="inherit_id" ref="collection_control.view_collection_line_history_form"/>
+        <field name="arch" type="xml">
+            <field name="sale_order_id" position="after">
+                <field name="archived_sale_name" invisible="not archived_sale_name"/>
             </field>
         </field>
     </record>

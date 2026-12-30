@@ -4,3 +4,4 @@ from . import sale
 from . import margin
 from . import collection
 from . import initial_collection
+from . import sale_archive
