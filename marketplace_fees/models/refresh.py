@@ -2,13 +2,37 @@ from odoo import models, _
 from odoo.exceptions import AccessError, UserError
 
 from .collection import OPERATOR, _precalculation_values, _proposable
-from .sale_archive import _is_disposable_initial, _is_unsettled_folder
+from .sale_archive import _is_system_precalculation, _is_unsettled_folder
 
 
 def _eligible_line(line):
     return (line.product_id and not line.display_type and not line.is_downpayment
             and not line.is_marketplace_fee and line.product_uom_qty > 0
             and line.price_unit > 0 and line.discount < 100)
+
+
+def _refreshable_revision(rows, folder):
+    """Aceptar solo la cadena completa de precálculos generados desde Ventas."""
+    previous = False
+    for number, row in enumerate(sorted(rows, key=lambda r: r.revision_no), start=1):
+        if (row.order_id != folder or row.revision_no != number
+                or not _is_system_precalculation(row)):
+            return False
+        if previous:
+            if (row.change_origin != "sale_sync" or row.previous_id != previous
+                    or previous.is_active_revision):
+                return False
+        elif row.change_origin != "initial" or row.previous_id:
+            return False
+        previous = row
+    return previous if previous and previous.is_active_revision else False
+
+
+def _rate_snapshot(line):
+    return (line.marketplace_rate_status, line.marketplace_category_name,
+            line.marketplace_percent, line.marketplace_retention_percent,
+            line.marketplace_shipping_unit, line.marketplace_commission,
+            line.marketplace_retention, line.marketplace_shipping)
 
 
 def _refresh_result(updated, missing, skipped):
@@ -66,31 +90,36 @@ class SaleOrder(models.Model):
         missing = []
         pending = []
         for line in lines:
-            history = line.sudo().with_context(active_test=False).marketplace_history_ids
-            if history and (len(history) != 1 or history.order_id != folder
-                            or not _is_disposable_initial(history)):
+            rows = line.sudo().with_context(active_test=False).marketplace_history_ids
+            history = _refreshable_revision(rows, folder)
+            if rows and not history:
                 continue
-            if history and history.marketplace_auto_initial:
+            if not self._find_product_channel_config(line.product_id.product_tmpl_id, channel):
+                # Si quitaron la tarifa, conservar los últimos importes conocidos.
+                missing.append(line.product_id.default_code or line.product_id.display_name)
                 continue
-            if line.marketplace_rate_status != "configured":
-                if not self._find_product_channel_config(line.product_id.product_tmpl_id, channel):
-                    missing.append(line.product_id.default_code or line.product_id.display_name)
-                    continue
-                # Recalcular solo la línea sin tarifa, sin alterar las tarifas ya aplicadas.
-                for name in ("marketplace_rate_status", "marketplace_commission"):
-                    line.env.add_to_compute(line._fields[name], line)
-                    line._recompute_recordset([name])
-                line.modified(["marketplace_rate_status", "marketplace_commission",
-                               "marketplace_retention", "marketplace_shipping"])
+
+            before = _rate_snapshot(line)
+            # El botón es la única actualización explícita de la tarifa guardada.
+            for name in ("marketplace_rate_status", "marketplace_commission"):
+                line.env.add_to_compute(line._fields[name], line)
+                line._recompute_recordset([name])
+            line.modified(["marketplace_rate_status", "marketplace_commission",
+                           "marketplace_retention", "marketplace_shipping"])
             if not _proposable(line, False):
                 continue
             if not history:
                 pending.append(line.id)
                 continue
+
             values = _precalculation_values(line)
+            if not any(line.currency_id.compare_amounts(history[key], values[key])
+                       for key in ("commission", "taxes", "shipping")):
+                updated += int(before != _rate_snapshot(line))
+                continue
             history.with_env(self.env).with_context({}).with_company(self.company_id)._create_revision(
                 values, base_values=history._sale_line_values(line), change_origin="sale_sync",
-                comment=_("Precálculo completado desde Actualizar comisiones."))
+                comment=_("Precálculo actualizado con las tarifas vigentes de Ventas."))
             updated += 1
         if pending:
             order = self.sudo().with_context({}).with_company(self.company_id)
